@@ -1,0 +1,68 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\JnfController;
+use App\Http\Controllers\Api\InfController;
+use App\Http\Controllers\Api\RegistrationController;
+use App\Http\Controllers\Api\LoginController;
+use App\Http\Controllers\Api\ForgotPasswordController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AlumniController;
+use App\Http\Controllers\Api\PdfController;
+use App\Http\Controllers\Api\PdfParseController;
+
+Route::get('/pdf/jnf/{id}', [PdfController::class, 'downloadJnf']);
+Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
+Route::get('/pdf/alumni/{id}', [PdfController::class, 'downloadAlumni']);
+
+// PDF Auto-Fill Parser
+Route::post('/parse-pdf', [PdfParseController::class, 'parse']);
+
+Route::post('/companies', [CompanyController::class, 'store']);
+Route::get('/profile', [ProfileController::class, 'show']);
+
+Route::prefix('admin')->group(function () {
+    Route::get('/stats', [AdminController::class, 'stats']);
+    Route::get('/jnfs', [AdminController::class, 'jnfs']);
+    Route::get('/infs', [AdminController::class, 'infs']);
+    Route::put('/jnfs/{jnf}/status', [AdminController::class, 'updateJnfStatus']);
+    Route::put('/infs/{inf}/status', [AdminController::class, 'updateInfStatus']);
+});
+
+Route::prefix('dashboard')->group(function () {
+    Route::get('/jnfs', [DashboardController::class, 'jnfs']);
+    Route::get('/stats', [DashboardController::class, 'stats']);
+});
+
+Route::get('/jnfs', [JnfController::class, 'index']);
+Route::post('/jnfs', [JnfController::class, 'store']);
+Route::get('/jnfs/{jnf}', [JnfController::class, 'show']);
+Route::put('/jnfs/{jnf}', [JnfController::class, 'update']);
+
+Route::get('/infs', [InfController::class, 'index']);
+Route::post('/infs', [InfController::class, 'store']);
+Route::get('/infs/{inf}', [InfController::class, 'show']);
+Route::put('/infs/{inf}', [InfController::class, 'update']);
+
+Route::prefix('registration')->group(function () {
+    Route::post('/send-otp', [RegistrationController::class, 'sendOtp']);
+    Route::post('/verify-otp', [RegistrationController::class, 'verifyOtp']);
+    Route::post('/save-draft', [RegistrationController::class, 'saveDraft']);
+    Route::get('/draft', [RegistrationController::class, 'getDraft']);
+    Route::post('/submit', [RegistrationController::class, 'submit']);
+});
+
+Route::post('/auth/login', [LoginController::class, 'login']);
+
+Route::prefix('auth/forgot-password')->group(function () {
+    Route::post('/send-otp', [ForgotPasswordController::class, 'sendOtp']);
+    Route::post('/verify-otp', [ForgotPasswordController::class, 'verifyOtp']);
+    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword']);
+});
+
+// Alumni Mentorship Application Routes
+Route::post('/alumni/apply', [AlumniController::class, 'store']);
+Route::get('/alumni/applications', [AlumniController::class, 'index']);

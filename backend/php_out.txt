@@ -1,0 +1,22 @@
+
+   Illuminate\Database\QueryException 
+
+  SQLSTATE[42S02]: Base table or view not found: 1146 Table 'performance_schema.session_status' doesn't exist (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: dbms_project, SQL: select variable_value as `Value` from performance_schema.session_status where variable_name = 'threads_connected')
+
+  at vendor\laravel\framework\src\Illuminate\Database\Connection.php:841
+    837???             $exceptionType = $this->isUniqueConstraintError($e)
+    838???                 ? UniqueConstraintViolationException::class
+    839???                 : QueryException::class;
+    840??? 
+  ??? 841???             throw new $exceptionType(
+    842???                 $this->getNameWithReadWriteType(),
+    843???                 $query,
+    844???                 $this->prepareBindings($bindings),
+    845???                 $e,
+
+  1   vendor\laravel\framework\src\Illuminate\Database\Connection.php:421
+      PDOException::("SQLSTATE[42S02]: Base table or view not found: 1146 Table 'performance_schema.session_status' doesn't exist")
+
+  2   vendor\laravel\framework\src\Illuminate\Database\Connection.php:421
+      PDO::prepare("select variable_value as `Value` from performance_schema.session_status where variable_name = 'threads_connected'")
+
