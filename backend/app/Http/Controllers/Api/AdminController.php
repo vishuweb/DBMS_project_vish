@@ -41,8 +41,8 @@ class AdminController extends Controller
         ];
 
         $alumniStats = [
-            'total'     => AlumniApplication::count(),
-            'submitted' => AlumniApplication::where('status', 'submitted')->count(),
+            'total'     => 0, // AlumniApplication::count(),
+            'submitted' => 0, // AlumniApplication::where('status', 'submitted')->count(),
         ];
 
         return response()->json([

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Box, Grid, TextField, Typography, Button, Divider, Paper,
   FormControl, InputLabel, Select, MenuItem, Switch, Collapse,
@@ -52,24 +52,53 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 interface SalaryRow { ctc: string; base: string; takehome: string; }
 
 export default function SalaryTab({ formData, updateForm, onNext, onBack }: Props) {
-  const [currency, setCurrency] = useState('INR (₹)');
-  const [sameForAll, setSameForAll] = useState(true);
-  const [grossSalary, setGrossSalary] = useState('');
-  const [ctcBreakup, setCtcBreakup] = useState('');
-  const [bondAmount, setBondAmount] = useState('');
-  const [bondDuration, setBondDuration] = useState('');
-  const [deductions, setDeductions] = useState('');
-  const [esops, setEsops] = useState(false);
-  const [esopDetails, setEsopDetails] = useState('');
-  const [vestPeriod, setVestPeriod] = useState('');
+  const { salary } = formData as any;
 
-  const [bonuses, setBonuses] = useState<Record<string, { enabled: boolean; value: string }>>(
-    Object.fromEntries(BONUS_FIELDS.map(f => [f.key, { enabled: false, value: '' }]))
-  );
+  const [currency, setCurrency] = useState<string>(salary?.currency || (formData.currency as string) || 'INR (₹)');
+  const [sameForAll, setSameForAll] = useState<boolean>(salary?.same_for_all ?? true);
+  const [grossSalary, setGrossSalary] = useState<string>(salary?.gross_salary || (formData.ctc as string) || '');
+  const [ctcBreakup, setCtcBreakup] = useState<string>(salary?.ctc_breakup || '');
+  const [bondAmount, setBondAmount] = useState<string>(salary?.bond_amount || '');
+  const [bondDuration, setBondDuration] = useState<string>(salary?.bond_duration || '');
+  const [deductions, setDeductions] = useState<string>(salary?.deductions || '');
+  const [esops, setEsops] = useState<boolean>(!!salary?.esops);
+  const [esopDetails, setEsopDetails] = useState<string>(salary?.esops?.details || '');
+  const [vestPeriod, setVestPeriod] = useState<string>(salary?.esops?.vest_period || '');
 
-  const [rows, setRows] = useState<Record<string, SalaryRow>>(
-    Object.fromEntries(PROGRAMME_ROWS.map(r => [r, { ctc: '', base: '', takehome: '' }]))
-  );
+  const [bonuses, setBonuses] = useState<Record<string, { enabled: boolean; value: string }>>(() => {
+    return salary?.bonuses || Object.fromEntries(BONUS_FIELDS.map(f => [f.key, { enabled: false, value: '' }]));
+  });
+
+  const [rows, setRows] = useState<Record<string, SalaryRow>>(() => {
+    if (salary?.rows) {
+      if (salary.same_for_all && salary.rows.all) {
+        const baseRows = Object.fromEntries(PROGRAMME_ROWS.map(r => [r, { ctc: '', base: '', takehome: '' }]));
+        baseRows['UG (B.Tech/Dual)'] = salary.rows.all;
+        return baseRows;
+      }
+      return salary.rows;
+    }
+    const def = Object.fromEntries(PROGRAMME_ROWS.map(r => [r, { ctc: '', base: '', takehome: '' }]));
+    if (formData.ctc) def['UG (B.Tech/Dual)'].ctc = formData.ctc as string;
+    return def;
+  });
+
+  // Sync auto-fill dynamically if tab is already mounted without breaking manually entered `salary` data
+  useEffect(() => {
+    if (!salary && formData.ctc) setGrossSalary(formData.ctc as string);
+    if (!salary && formData.currency) setCurrency(formData.currency as string);
+    if (!salary && formData.bond_details) setCtcBreakup(prev => prev || `Extracted Bond Details:\n${formData.bond_details as string}`);
+
+    if (!salary && formData.ctc) {
+      setRows(prev => {
+        if (!prev['UG (B.Tech/Dual)'].ctc) {
+          return { ...prev, 'UG (B.Tech/Dual)': { ...prev['UG (B.Tech/Dual)'], ctc: formData.ctc as string } };
+        }
+        return prev;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.ctc, formData.currency, formData.bond_details, salary]);
 
   const sym = CURRENCY_SYMBOL[currency] || '₹';
 

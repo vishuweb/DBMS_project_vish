@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Box, Grid, TextField, Typography, Button, Divider,
   FormControlLabel, Checkbox, Paper, Switch, FormControl,
@@ -209,10 +209,44 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
   const [phdDept, setPhdDept] = useState('');
   const [maEnabled, setMaEnabled] = useState(false);
 
-  const [btech, setBtech] = useState<ProgramMap>(defaultEntries(BTECH_BRANCHES));
-  const [mtech, setMtech] = useState<ProgramMap>(defaultEntries(MTECH_BRANCHES));
-  const [msc, setMsc] = useState<ProgramMap>(defaultEntries(MSC_BRANCHES));
-  const [mba, setMba] = useState<ProgramMap>(defaultEntries(MBA_BRANCHES));
+  const initBranchState = (dbKey: 'btech'|'mtech'|'msc'|'mba', branches: string[]) => {
+    const defMap = defaultEntries(branches);
+    // 1. Restore from existing eligibility state if navigated back
+    if (formData.eligibility && (formData.eligibility as any)[dbKey]) {
+      return (formData.eligibility as any)[dbKey];
+    }
+    // 2. Hydrate from PDF parsed _branches
+    let matched = false;
+    if (formData._branches) {
+      const extractedList: string[] = (formData._branches as any)[dbKey] || [];
+      extractedList.forEach(ex => {
+        // Case insensitive match since branches might differ slightly
+        const match = branches.find(b => b.toLowerCase() === ex.toLowerCase() || b.includes(ex));
+        if (match) {
+          defMap[match].selected = true;
+          if (formData._min_cgpa) defMap[match].min_cgpa = formData._min_cgpa as string;
+          matched = true;
+        }
+      });
+    }
+    return defMap;
+  };
+
+  const [btech, setBtech] = useState<ProgramMap>(() => initBranchState('btech', BTECH_BRANCHES));
+  const [mtech, setMtech] = useState<ProgramMap>(() => initBranchState('mtech', MTECH_BRANCHES));
+  const [msc, setMsc] = useState<ProgramMap>(() => initBranchState('msc', MSC_BRANCHES));
+  const [mba, setMba] = useState<ProgramMap>(() => initBranchState('mba', MBA_BRANCHES));
+
+  // Sync when formData._branches updates while component is already mounted
+  useEffect(() => {
+    if (!formData.eligibility && formData._branches) {
+      setBtech(initBranchState('btech', BTECH_BRANCHES));
+      setMtech(initBranchState('mtech', MTECH_BRANCHES));
+      setMsc(initBranchState('msc', MSC_BRANCHES));
+      setMba(initBranchState('mba', MBA_BRANCHES));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData._branches]);
 
   const applyGlobal = () => {
     const applyTo = (map: ProgramMap, setMap: (m: ProgramMap) => void) => {

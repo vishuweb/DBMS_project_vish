@@ -97,19 +97,23 @@ def _clean_number(raw: str) -> str:
 def _extract_branches(text: str) -> dict:
     """Return {btech, mtech, msc, mba} lists of matched branch names."""
     result = {"btech": [], "mtech": [], "msc": [], "mba": []}
-    up = text.upper()
+    
+    def matches_branch(branch, txt):
+        return re.search(r'\b' + re.escape(branch) + r'\b', txt, re.IGNORECASE) is not None
+
     for b in BTECH_KNOWN:
-        if b.upper() in up:
+        if matches_branch(b, text):
             result["btech"].append(b)
     for b in MTECH_KNOWN:
-        if b.upper() in up:
+        if matches_branch(b, text):
             result["mtech"].append(b)
     for b in MSC_KNOWN:
-        if b.upper() in up:
+        if matches_branch(b, text):
             result["msc"].append(b)
     for b in MBA_KNOWN:
-        if b.upper() in up:
+        if matches_branch(b, text):
             result["mba"].append(b)
+            
     # Generic B.Tech mention with no specific branch → default CSE
     if re.search(r'\bB\.?Tech\b', text, re.IGNORECASE) and not result["btech"]:
         result["btech"] = ["CSE"]
@@ -140,7 +144,13 @@ def _extract_skills(text: str) -> list[str]:
         text, re.IGNORECASE | re.DOTALL
     )
     if block_match:
-        items = re.split(r'[,\n•\-]', block_match.group(1))
+        skill_text = block_match.group(1)
+        # Trim at the next obvious key header like "Expected Hires:" or "CTC:"
+        next_header = re.search(r'\n\s*[A-Z][A-Za-z\s]+[:/\-]', skill_text)
+        if next_header:
+            skill_text = skill_text[:next_header.start()]
+            
+        items = re.split(r'[,\n•\-]', skill_text)
         skills = [re.sub(r'[^A-Za-z0-9+#. /:()-]', '', s).strip() for s in items]
         return [s for s in skills if 2 < len(s) < 40][:15]
 

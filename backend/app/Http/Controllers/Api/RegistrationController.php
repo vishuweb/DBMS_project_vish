@@ -231,7 +231,7 @@ class RegistrationController extends Controller
                 'date_of_establishment' => $validated['date_of_establishment'] ?? null,
                 'annual_turnover' => $validated['annual_turnover'] ?? null,
                 'linkedin_url' => $validated['linkedin_url'] ?? null,
-                'industry_tags' => $validated['industry_tags']
+                'industry_tags' => ($validated['industry_tags'] ?? null)
                     ? array_map('trim', explode(',', $validated['industry_tags']))
                     : null,
                 'hq_country' => $validated['hq_country'] ?? null,

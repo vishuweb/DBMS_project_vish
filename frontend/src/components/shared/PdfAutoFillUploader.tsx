@@ -192,7 +192,7 @@ export default function PdfAutoFillUploader({ formType, onParsed }: Props) {
                 Auto-fill from PDF
               </Typography>
               <Typography variant="body2" color="text.secondary" textAlign="center">
-                Drop your company JD / notice PDF here and we'll pre-fill all
+                Drop your company JD / notice PDF here and we&apos;ll pre-fill all
                 matching fields automatically
               </Typography>
               <Button

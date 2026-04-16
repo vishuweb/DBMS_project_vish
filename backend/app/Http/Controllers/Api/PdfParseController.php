@@ -30,8 +30,8 @@ class PdfParseController extends Controller
 
         // ── 2. Store the uploaded file temporarily ─────────────────────────
         $uploaded  = $request->file('file');
-        $tmpPath   = $uploaded->store('pdf_tmp', 'local');   // storage/app/pdf_tmp/xxx.pdf
-        $fullPath  = storage_path('app/' . $tmpPath);
+        $tmpPath   = $uploaded->store('pdf_tmp', 'local');
+        $fullPath  = \Illuminate\Support\Facades\Storage::disk('local')->path($tmpPath);
 
         // ── 3. Locate the Python script ────────────────────────────────────
         $scriptPath = base_path('pdf_parser/pdf_parser.py');
