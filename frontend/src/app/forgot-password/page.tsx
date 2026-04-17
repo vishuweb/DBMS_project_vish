@@ -3,16 +3,18 @@
 import { useState } from 'react';
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   CircularProgress,
-  Container,
-  Paper,
+  IconButton,
   TextField,
   Typography,
 } from '@mui/material';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import InstagramIcon from '@mui/icons-material/Instagram';
 import api from '@/lib/api';
 
 type FormState = {
@@ -28,6 +30,8 @@ const initialForm: FormState = {
   password: '',
   password_confirmation: '',
 };
+
+const ismRed = '#7d0000';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -192,114 +196,351 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const steps = [
+    {
+      pill: 'STEP 1',
+      title: 'Enter Registered Email',
+      desc: 'Provide the work email address associated with your recruiter account to begin the password recovery process.',
+    },
+    {
+      pill: 'STEP 2',
+      title: 'Verify OTP',
+      desc: 'Enter the one-time password sent to your email address to verify your identity securely.',
+    },
+    {
+      pill: 'STEP 3',
+      title: 'Set New Password',
+      desc: 'Choose a strong new password and confirm it to regain access to the CDC recruiter portal.',
+    },
+  ];
+
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#f3f5fa', py: 6, display: 'flex', alignItems: 'center' }}>
-      <Container maxWidth="sm">
-        <Paper elevation={4} sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" fontWeight={700} gutterBottom>
-            Forgot Password
-          </Typography>
-
-          <Typography variant="body1" align="center" color="text.secondary" sx={{ mb: 3 }}>
-            Reset your password using email OTP
-          </Typography>
-
-          {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-          {generalError && <Alert severity="error" sx={{ mb: 2 }}>{generalError}</Alert>}
-
-          {step === 0 && (
-            <>
-              <TextField
-                fullWidth
-                label="Email Address"
-                margin="normal"
-                value={form.email}
-                onChange={handleChange('email')}
-                error={!!errors.email}
-                helperText={errors.email}
-              />
-
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={sendOtp}
-                disabled={otpLoading}
-                sx={{ mt: 2 }}
-              >
-                {otpLoading ? <CircularProgress size={24} color="inherit" /> : 'Send OTP'}
-              </Button>
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <TextField
-                fullWidth
-                label="Enter OTP"
-                margin="normal"
-                value={form.otp}
-                onChange={handleChange('otp')}
-                error={!!errors.otp}
-                helperText={errors.otp}
-              />
-
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={verifyOtp}
-                disabled={verifyLoading}
-                sx={{ mt: 2 }}
-              >
-                {verifyLoading ? <CircularProgress size={24} color="inherit" /> : 'Verify OTP'}
-              </Button>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <TextField
-                fullWidth
-                type="password"
-                label="New Password"
-                margin="normal"
-                value={form.password}
-                onChange={handleChange('password')}
-                error={!!errors.password}
-                helperText={errors.password}
-              />
-
-              <TextField
-                fullWidth
-                type="password"
-                label="Confirm Password"
-                margin="normal"
-                value={form.password_confirmation}
-                onChange={handleChange('password_confirmation')}
-                error={!!errors.password_confirmation}
-                helperText={errors.password_confirmation}
-              />
-
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={resetPassword}
-                disabled={resetLoading}
-                sx={{ mt: 2 }}
-              >
-                {resetLoading ? <CircularProgress size={24} color="inherit" /> : 'Reset Password'}
-              </Button>
-            </>
-          )}
-
-          <Box sx={{ textAlign: 'center', mt: 3 }}>
-            <Typography variant="body2" color="text.secondary">
-              <Link href="/login" style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 600 }}>
-                Back to Login
-              </Link>
+    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Box
+        sx={{
+          bgcolor: ismRed,
+          color: 'white',
+          px: { xs: 2, md: 6 },
+          py: 2,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Avatar
+            src="/images/cenetaryLogo.png"
+            alt="IIT ISM Logo"
+            sx={{ width: 48, height: 48, bgcolor: 'white' }}
+          />
+          <Box>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+              Career Development Centre
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+              IIT (ISM) Dhanbad
             </Typography>
           </Box>
-        </Paper>
-      </Container>
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <IconButton
+            sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }}
+            size="small"
+          >
+            <LinkedInIcon fontSize="small" />
+          </IconButton>
+          <IconButton
+            sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }}
+            size="small"
+          >
+            <InstagramIcon fontSize="small" />
+          </IconButton>
+          <Button
+            variant="contained"
+            sx={{
+              bgcolor: 'white',
+              color: ismRed,
+              '&:hover': { bgcolor: '#f0f0f0' },
+              borderRadius: 5,
+              textTransform: 'none',
+              fontWeight: 600,
+              px: 3,
+            }}
+          >
+            Contact Us
+          </Button>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'flex', flexGrow: 1, flexDirection: { xs: 'column', md: 'row' } }}>
+        <Box
+          sx={{
+            width: { xs: '100%', md: '50%' },
+            bgcolor: ismRed,
+            color: 'white',
+            p: { xs: 4, md: 8, lg: 12 },
+            display: { xs: 'none', md: 'block' },
+          }}
+        >
+          <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
+            Password
+            <br />
+            Recovery
+          </Typography>
+
+          <Typography variant="subtitle1" sx={{ color: 'rgba(255,255,255,0.8)', mb: 6 }}>
+            Securely reset your recruiter account in 3 simple steps.
+          </Typography>
+
+          <Box sx={{ position: 'relative' }}>
+            <Box
+              sx={{
+                position: 'absolute',
+                top: 20,
+                bottom: 20,
+                left: 19,
+                width: 2,
+                bgcolor: 'rgba(255,255,255,0.2)',
+                zIndex: 0,
+              }}
+            />
+
+            {steps.map((stepItem, index) => (
+              <Box key={index} sx={{ display: 'flex', mb: 6, position: 'relative', zIndex: 1 }}>
+                <Box
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
+                    border: '1px solid rgba(255,255,255,0.4)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    bgcolor: ismRed,
+                    flexShrink: 0,
+                    mr: 3,
+                  }}
+                >
+                  <Typography fontWeight={600}>{index + 1}</Typography>
+                </Box>
+
+                <Box>
+                  <Box
+                    sx={{
+                      display: 'inline-block',
+                      bgcolor: 'rgba(255,255,255,0.1)',
+                      px: 1.5,
+                      py: 0.5,
+                      borderRadius: 1,
+                      mb: 1,
+                    }}
+                  >
+                    <Typography variant="caption" fontWeight={700} letterSpacing={1}>
+                      {stepItem.pill}
+                    </Typography>
+                  </Box>
+
+                  <Typography
+                    variant="h6"
+                    fontWeight={700}
+                    gutterBottom
+                    sx={{ fontSize: '1.1rem' }}
+                  >
+                    {stepItem.title}
+                  </Typography>
+
+                  <Typography
+                    variant="body2"
+                    sx={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}
+                  >
+                    {stepItem.desc}
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+
+        <Box
+          sx={{
+            width: { xs: '100%', md: '50%' },
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            p: { xs: 4, md: 8 },
+            bgcolor: 'white',
+          }}
+        >
+          <Box
+            sx={{
+              maxWidth: 450,
+              width: '100%',
+              mt: { xs: -4, md: -8 },
+            }}
+          >
+            <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
+              Forgot Password
+            </Typography>
+
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+              Reset your password using email OTP
+            </Typography>
+
+            {success && <Alert severity="success" sx={{ mb: 3 }}>{success}</Alert>}
+            {generalError && <Alert severity="error" sx={{ mb: 3 }}>{generalError}</Alert>}
+
+            {step === 0 && (
+              <>
+                <Typography variant="body2" fontWeight={600} gutterBottom>
+                  Work Email Address
+                </Typography>
+                <TextField
+                  fullWidth
+                  placeholder="recruiter@company.com"
+                  variant="outlined"
+                  value={form.email}
+                  onChange={handleChange('email')}
+                  error={!!errors.email}
+                  helperText={errors.email}
+                  sx={{ mb: 4, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                />
+
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  onClick={sendOtp}
+                  disabled={otpLoading}
+                  sx={{
+                    py: 1.8,
+                    borderRadius: 10,
+                    fontWeight: 600,
+                    bgcolor: ismRed,
+                    textTransform: 'none',
+                    fontSize: '1rem',
+                    '&:hover': { bgcolor: '#5a0000' },
+                  }}
+                >
+                  {otpLoading ? <CircularProgress size={24} color="inherit" /> : 'Send OTP'}
+                </Button>
+              </>
+            )}
+
+            {step === 1 && (
+              <>
+                <Typography variant="body2" fontWeight={600} gutterBottom>
+                  Enter OTP
+                </Typography>
+                <TextField
+                  fullWidth
+                  placeholder="Enter the OTP sent to your email"
+                  variant="outlined"
+                  value={form.otp}
+                  onChange={handleChange('otp')}
+                  error={!!errors.otp}
+                  helperText={errors.otp}
+                  sx={{ mb: 4, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                />
+
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  onClick={verifyOtp}
+                  disabled={verifyLoading}
+                  sx={{
+                    py: 1.8,
+                    borderRadius: 10,
+                    fontWeight: 600,
+                    bgcolor: ismRed,
+                    textTransform: 'none',
+                    fontSize: '1rem',
+                    '&:hover': { bgcolor: '#5a0000' },
+                  }}
+                >
+                  {verifyLoading ? <CircularProgress size={24} color="inherit" /> : 'Verify OTP'}
+                </Button>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <Typography variant="body2" fontWeight={600} gutterBottom>
+                  New Password
+                </Typography>
+                <TextField
+                  fullWidth
+                  type="password"
+                  placeholder="Enter new password"
+                  variant="outlined"
+                  value={form.password}
+                  onChange={handleChange('password')}
+                  error={!!errors.password}
+                  helperText={errors.password}
+                  sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                />
+
+                <Typography variant="body2" fontWeight={600} gutterBottom>
+                  Confirm Password
+                </Typography>
+                <TextField
+                  fullWidth
+                  type="password"
+                  placeholder="Confirm new password"
+                  variant="outlined"
+                  value={form.password_confirmation}
+                  onChange={handleChange('password_confirmation')}
+                  error={!!errors.password_confirmation}
+                  helperText={errors.password_confirmation}
+                  sx={{ mb: 4, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                />
+
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  onClick={resetPassword}
+                  disabled={resetLoading}
+                  sx={{
+                    py: 1.8,
+                    borderRadius: 10,
+                    fontWeight: 600,
+                    bgcolor: ismRed,
+                    textTransform: 'none',
+                    fontSize: '1rem',
+                    '&:hover': { bgcolor: '#5a0000' },
+                  }}
+                >
+                  {resetLoading ? <CircularProgress size={24} color="inherit" /> : 'Reset Password'}
+                </Button>
+              </>
+            )}
+
+            <Button
+              fullWidth
+              component={Link}
+              href="/login"
+              variant="outlined"
+              size="large"
+              sx={{
+                mt: 2,
+                py: 1.8,
+                borderRadius: 10,
+                fontWeight: 600,
+                color: 'text.primary',
+                borderColor: '#e0e0e0',
+                textTransform: 'none',
+                fontSize: '1rem',
+                '&:hover': { bgcolor: '#f9f9f9', borderColor: '#ccc' },
+              }}
+            >
+              ← Back to Login
+            </Button>
+          </Box>
+        </Box>
+      </Box>
     </Box>
   );
 }

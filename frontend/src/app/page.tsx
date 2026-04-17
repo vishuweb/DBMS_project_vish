@@ -1,83 +1,410 @@
 'use client';
 
-import Link from 'next/link';
-import { Box, Button, Container, Paper, Typography } from '@mui/material';
+import React, { useState } from 'react';
+import Image from 'next/image';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import {
+  AppBar,
+  Box,
+  Button,
+  Container,
+  Stack,
+  Toolbar,
+  Typography,
+  TextField,
+  IconButton,
+  Card,
+  Grid,
+  Divider,
+  CardActionArea,
+  CardContent,
+} from '@mui/material';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import InstagramIcon from '@mui/icons-material/Instagram';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
+import AppRegistrationRoundedIcon from '@mui/icons-material/AppRegistrationRounded';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
+import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+
+// --- Constants & Theme Colors ---
+const MAROON = '#8A0303'; // Deep maroon from the images
+const GOLD = '#E5B869'; // Gold accent
+const SERIF_FONT = '"Georgia", "Playfair Display", serif';
+
 
 export default function HomePage() {
+  const [view, setView] = useState<'landing' | 'portal-select' | 'recruiter-login'>('landing');
+  const recruiterImages = Array.from({ length: 16 }, (_, i) => `/companyLogos/i${i + 1}.jpeg`);
+  const router = useRouter();
   return (
-    <Box
+    <Box sx={{ bgcolor: '#ffffff', minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+
+      {/* Global CSS for the infinite marquee scroll */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @keyframes scroll {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .marquee-container {
+          display: flex;
+          width: 200%;
+          animation: scroll 40s linear infinite;
+        }
+        .marquee-container:hover {
+          animation-play-state: paused;
+        }
+      `}} />
+
+
+      {/* Top Navbar */}
+      <AppBar
+        position="sticky"
+        elevation={0}
+        sx={{
+          bgcolor: MAROON,
+          zIndex: 50,
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+        }}
+      >
+        <Container maxWidth="xl">
+          <Toolbar sx={{ minHeight: '70px !important', px: { xs: 1, md: 2 }, justifyContent: 'space-between' }}>
+            <Stack direction="row" spacing={2} alignItems="center">
+              {/* Fixed Logo visibility */}
+              <Box sx={{ width: 45, height: 45, position: 'relative', bgcolor: '#fff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <Image src="/images/iitism-logo.png" alt="Logo" width={35} height={35} style={{ objectFit: 'contain' }} />
+              </Box>
+              <Box>
+                <Typography sx={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', lineHeight: 1.2 }}>
+                  Career Development Centre
+                </Typography>
+                <Typography sx={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.8)' }}>
+                  IIT (ISM) Dhanbad
+                </Typography>
+              </Box>
+            </Stack>
+
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <IconButton sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.3)', width: 36, height: 36 }}>
+                <LinkedInIcon fontSize="small" />
+              </IconButton>
+              <IconButton sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.3)', width: 36, height: 36 }}>
+                <InstagramIcon fontSize="small" />
+              </IconButton>
+              <Button
+                variant="contained"
+                sx={{
+                  bgcolor: '#ffffff',
+                  color: MAROON,
+                  borderRadius: '24px',
+                  px: 3,
+                  py: 0.8,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  boxShadow: 'none',
+                  '&:hover': { bgcolor: '#f1f1f1', boxShadow: 'none' },
+                }}
+              >
+                Contact Us
+              </Button>
+            </Stack>
+          </Toolbar>
+        </Container>
+      </AppBar>
+
+      {/* Main Content Area with Framer Motion Transitions */}
+      <Box sx={{ flexGrow: 1, position: 'relative', display: 'flex' }}>
+        <AnimatePresence mode="wait">
+
+          {/* VIEW 1: LANDING PAGE */}
+          {view === 'landing' && (
+            <motion.div
+              key="landing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
+              style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+            >
+              {/* Hero Section */}
+              <Box sx={{ position: 'relative', height: 'calc(100vh - 70px)', display: 'flex', flexDirection: 'column' }}>
+
+
+                <Box sx={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+                  <Image
+                    src="/images/campus.jpeg"
+                    alt="Campus background"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7))',
+                    }}
+                  />
+                </Box>
+
+
+                <Container
+                  maxWidth="lg"
+                  sx={{ position: 'relative', zIndex: 1, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
+                >
+                  <Box sx={{ border: `1px solid ${GOLD}`, borderRadius: '24px', px: 2, py: 0.5, mb: 3, backdropFilter: 'blur(4px)', bgcolor: 'rgba(0,0,0,0.3)' }}>
+                    <Typography sx={{ color: GOLD, fontSize: '0.75rem', letterSpacing: '0.1em', fontWeight: 600 }}>
+                      ● ESTABLISHED 1926 · IIT (ISM) DHANBAD
+                    </Typography>
+                  </Box>
+
+                  <Typography
+                    sx={{
+                      fontFamily: SERIF_FONT,
+                      fontSize: { xs: '3rem', md: '5rem' },
+                      color: '#ffffff',
+                      lineHeight: 1.1,
+                      mb: 2,
+                    }}
+                  >
+                    Legacy that <Box component="span" sx={{ color: GOLD, fontStyle: 'italic' }}>inspires</Box> <br /> the future.
+                  </Typography>
+
+                  <Typography sx={{ color: '#e2e8f0', fontSize: '1.1rem', mb: 5, maxWidth: '600px' }}>
+                    Connecting India's finest engineering talent with the world's leading organisations.
+                  </Typography>
+
+                  <Button
+                    onClick={() => setView('portal-select')}
+                    variant="contained"
+                    endIcon={<ArrowForwardIcon />}
+                    sx={{
+                      bgcolor: '#ffffff',
+                      color: MAROON,
+                      borderRadius: '30px',
+                      px: 4,
+                      py: 1.5,
+                      fontSize: '1rem',
+                      fontWeight: 700,
+                      textTransform: 'none',
+                      boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
+                      '&:hover': { bgcolor: '#f8f8f8' },
+                    }}
+                  >
+                    Login to Portal
+                  </Button>
+                </Container>
+              </Box>
+
+
+              {/* WHO WE ARE SECTION */}
+              <Box sx={{ bgcolor: '#ffffff', py: 10 }}>
+                <Container maxWidth="lg">
+                  <Grid container justifyContent="center">
+                    <Grid item xs={12} md={10} lg={8}>
+                      <Typography sx={{ color: MAROON, fontWeight: 700, letterSpacing: '0.1em', fontSize: '0.85rem', mb: 1 }}>
+                        WHO WE ARE
+                      </Typography>
+
+                      <Typography sx={{ fontFamily: SERIF_FONT, fontSize: { xs: '2.5rem', md: '3.5rem' }, color: '#111', lineHeight: 1.1, mb: 3 }}>
+                        Bridging brilliance<br />with opportunity
+                      </Typography>
+
+                      <Box sx={{ width: 40, height: 3, bgcolor: MAROON, mb: 4 }} />
+
+                      <Typography sx={{ color: '#555', fontSize: '1.05rem', lineHeight: 1.8, mb: 3 }}>
+                        The Career Development Centre (CDC) at IIT (ISM) Dhanbad is a facilitating body conducting
+                        training and placement activities for the brightest young minds of the country.
+                      </Typography>
+
+                      <Typography sx={{ color: '#555', fontSize: '1.05rem', lineHeight: 1.8, mb: 3 }}>
+                        IIT (ISM) Dhanbad believes in creating professionals with a sense of integrity, awareness &
+                        excellence. We are committed to bridging the gap between these students and the world
+                        outside their campus, helping them pursue their dreams.
+                      </Typography>
+
+                      <Typography sx={{ color: '#555', fontSize: '1.05rem', lineHeight: 1.8 }}>
+                        Apart from providing job and internship opportunities, CDC also offers guidance to students
+                        that helps them shape their career through various workshops and industrial tours.
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                </Container>
+              </Box>
+
+              {/* PROMINENT RECRUITERS SECTION */}
+              <Box sx={{ bgcolor: '#ffffff', py: 10, overflow: 'hidden' }}>
+                <Container maxWidth="lg">
+                  <Stack direction="row" alignItems="center" spacing={3} sx={{ mb: 6 }}>
+                    <Typography sx={{ fontFamily: SERIF_FONT, fontSize: { xs: '2rem', md: '2.5rem' }, fontWeight: 700, color: MAROON, whiteSpace: 'nowrap' }}>
+                      Prominent Recruiters
+                    </Typography>
+                    <Box sx={{ flexGrow: 1, height: '1px', bgcolor: 'rgba(138, 3, 3, 0.3)' }} />
+                  </Stack>
+                </Container>
+
+                {/* Infinite Marquee */}
+                <Box sx={{ position: 'relative', width: '100%', overflow: 'hidden' }}>
+                  <Box className="marquee-container">
+                    {/* Double the array for seamless infinite scroll */}
+                    {[...recruiterImages, ...recruiterImages].map((imgSrc, idx) => (
+                      <Box
+                        key={idx}
+                        sx={{
+                          width: 250,
+                          height: 120, // Added a fixed height to keep all logo boxes uniform
+                          flexShrink: 0,
+                          mx: 2,
+                          py: 2, // Adjusted padding to maximize logo space
+                          px: 3,
+                          bgcolor: '#F9F9F9',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: '1px solid #eee'
+                        }}
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={`Company Logo ${idx + 1}`}
+                          loading="lazy"
+                          style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            objectFit: 'contain' // Prevents aspect ratio distortion
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              </Box>
+
+
+            </motion.div>
+          )}
+
+
+
+
+          {/* VIEW 2: PORTAL SELECTION */}
+          {view === 'portal-select' && (
+            <motion.div
+              key="portal-select"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              style={{ width: '100%', position: 'absolute', inset: 0, zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}
+            >
+              <Typography sx={{ fontFamily: SERIF_FONT, color: '#fff', fontSize: '2.5rem', mb: 6 }}>
+                Choose your portal
+              </Typography>
+
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ mb: 6 }}>
+                <PortalCard
+                  icon={<LoginRoundedIcon sx={{ color: MAROON }} />}
+                  iconBg="#ffebee"
+                  title="Recruiter Login"
+                  desc="Access your dashboard & hiring tools"
+                  onClick={() => router.push('/login')}
+                />
+                <PortalCard
+                  icon={<AppRegistrationRoundedIcon sx={{ color: '#1976d2' }} />}
+                  iconBg="#e3f2fd"
+                  title="Recruiter Register"
+                  desc="Onboard your company to the platform"
+                  onClick={() => router.push('/register')} // Routing to same view for demo
+                />
+                <PortalCard
+                  icon={<AdminPanelSettingsOutlinedIcon sx={{ color: '#ed6c02' }} />}
+                  iconBg="#fff3e0"
+                  title="Admin"
+                  desc="Manage platform & users"
+                  onClick={() => { }}
+                />
+                <PortalCard
+                  icon={<SchoolOutlinedIcon sx={{ color: '#2e7d32' }} />}
+                  iconBg="#e8f5e9"
+                  title="Alumni"
+                  desc="Mentorship & referrals"
+                  onClick={() => { }}
+                />
+              </Stack>
+
+              <Button
+                onClick={() => setView('landing')}
+                startIcon={<ArrowBackIcon fontSize="small" />}
+                sx={{ color: 'rgba(255,255,255,0.7)', textTransform: 'none', '&:hover': { color: '#fff', bgcolor: 'transparent' } }}
+              >
+                Back to homepage
+              </Button>
+            </motion.div>
+          )}
+
+
+
+        </AnimatePresence>
+      </Box>
+    </Box>
+  );
+}
+
+// --- Helper Components ---
+
+function PortalCard({ icon, iconBg, title, desc, onClick }: { icon: React.ReactNode, iconBg: string, title: string, desc: string, onClick: () => void }) {
+  return (
+    <Card sx={{ width: 220, borderRadius: '16px', textTransform: 'none' }}>
+      <CardActionArea onClick={onClick} sx={{ height: '100%', p: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+        <Box sx={{ width: 56, height: 56, borderRadius: '50%', bgcolor: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+          {icon}
+        </Box>
+        <Typography sx={{ fontWeight: 700, mb: 1, color: '#111' }}>{title}</Typography>
+        <Typography sx={{ fontSize: '0.8rem', color: '#666', lineHeight: 1.4 }}>{desc}</Typography>
+      </CardActionArea>
+    </Card>
+  );
+}
+
+function StepItem({ number, tag, title, desc, isLast = false }: { number: string, tag: string, title: string, desc: string, isLast?: boolean }) {
+  return (
+    <Stack direction="row" spacing={3} sx={{ mb: isLast ? 0 : 5, position: 'relative', zIndex: 1 }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, bgcolor: MAROON }}>
+        <Typography sx={{ fontWeight: 600 }}>{number}</Typography>
+      </Box>
+      <Box sx={{ pt: 1 }}>
+        <Box sx={{ display: 'inline-block', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '4px', px: 1, py: 0.2, mb: 1.5, bgcolor: 'rgba(255,255,255,0.05)' }}>
+          <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', color: GOLD }}>{tag}</Typography>
+        </Box>
+        <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', mb: 1 }}>{title}</Typography>
+        <Typography sx={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>
+          {desc}
+        </Typography>
+      </Box>
+    </Stack>
+  );
+}
+
+function BottomNavBtn({ text, active = false, onClick }: { text: string, active?: boolean, onClick?: () => void }) {
+  return (
+    <Button
+      onClick={onClick}
       sx={{
-        minHeight: '100vh',
-        bgcolor: '#f3f5fa',
-        display: 'flex',
-        alignItems: 'center',
+        color: active ? '#000' : '#fff',
+        bgcolor: active ? '#fff' : 'transparent',
+        borderRadius: '20px',
+        px: 2.5,
+        py: 0.5,
+        textTransform: 'none',
+        fontSize: '0.85rem',
+        fontWeight: active ? 600 : 400,
+        '&:hover': { bgcolor: active ? '#fff' : 'rgba(255,255,255,0.1)' }
       }}
     >
-      <Container maxWidth="lg">
-        <Paper elevation={4} sx={{ p: 6 }}>
-          <Typography variant="h3" fontWeight={700} gutterBottom sx={{ textAlign: 'center', mb: 2 }}>
-            Welcome to IIT (ISM) Dhanbad CDC Portal
-          </Typography>
-
-          <Typography variant="h6" sx={{ mb: 6, textAlign: 'center', color: 'text.secondary' }}>
-            Choose your profile to continue
-          </Typography>
-
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {/* Recruiter Section */}
-            <Paper variant="outlined" sx={{ p: 4, flex: 1, minWidth: 300, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Typography variant="h5" fontWeight={600}>
-                For Recruiters
-              </Typography>
-              <Typography variant="body1" sx={{ flexGrow: 1, color: 'text.secondary' }}>
-                Register your company, manage profiles, and create Job Notification Forms online.
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                <Button
-                  component={Link}
-                  href="/register"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                >
-                  Register
-                </Button>
-
-                <Button
-                  component={Link}
-                  href="/login"
-                  variant="outlined"
-                  color="primary"
-                  fullWidth
-                >
-                  Login
-                </Button>
-              </Box>
-            </Paper>
-
-            {/* Alumni Section */}
-            <Paper variant="outlined" sx={{ p: 4, flex: 1, minWidth: 300, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Typography variant="h5" fontWeight={600}>
-                For Alumni
-              </Typography>
-              <Typography variant="body1" sx={{ flexGrow: 1, color: 'text.secondary' }}>
-                Connect with the institute, mentor students, and explore alumni opportunities.
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                <Button
-                  component={Link}
-                  href="/alumni"
-                  variant="contained"
-                  color="secondary"
-                  fullWidth
-                >
-                  Enter Alumni Portal
-                </Button>
-              </Box>
-            </Paper>
-          </Box>
-        </Paper>
-      </Container>
-    </Box>
+      {text}
+    </Button>
   );
 }

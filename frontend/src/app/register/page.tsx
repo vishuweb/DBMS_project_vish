@@ -3,29 +3,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {ArrowBack} from '@mui/icons-material';
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
-  Container,
   Grid,
   MenuItem,
-  Paper,
   Step,
   StepLabel,
   Stepper,
   TextField,
   Typography,
+  Avatar,
+  IconButton
 } from '@mui/material';
+import { ArrowBack } from '@mui/icons-material';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import InstagramIcon from '@mui/icons-material/Instagram';
 import api from '@/lib/api';
 
-const steps = [
+const ismRed = '#7d0000'; // Theme color
+
+const stepsList = [
   'Email Verification',
   'Recruiter Details',
   'Company Profile',
-  'Contact & HR Details',
+  'Contact Details',
 ];
 
 type FormState = {
@@ -144,12 +148,12 @@ export default function RegisterPage() {
 
   const handleChange =
     (field: keyof FormState) =>
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setForm((prev) => ({
-        ...prev,
-        [field]: event.target.value,
-      }));
-    };
+      (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setForm((prev) => ({
+          ...prev,
+          [field]: event.target.value,
+        }));
+      };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null;
@@ -157,6 +161,14 @@ export default function RegisterPage() {
       ...prev,
       logo: file,
     }));
+  };
+
+  const isStrongPassword = (password: string) => {
+    const hasMinLength = password.length >= 8;
+    const hasLetter = /[A-Za-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+
+    return hasMinLength && hasLetter && hasDigit;
   };
 
   const validateStep = () => {
@@ -172,13 +184,29 @@ export default function RegisterPage() {
     }
 
     if (activeStep === 1) {
-      if (!form.recruiter_name.trim()) newErrors.recruiter_name = 'Full name is required';
-      if (!form.recruiter_designation.trim()) newErrors.recruiter_designation = 'Designation is required';
-      if (!form.recruiter_phone.trim()) newErrors.recruiter_phone = 'Contact number is required';
-      if (!form.password.trim()) newErrors.password = 'Password is required';
+      if (!form.recruiter_name.trim()) {
+        newErrors.recruiter_name = 'Full name is required';
+      }
+
+      if (!form.recruiter_designation.trim()) {
+        newErrors.recruiter_designation = 'Designation is required';
+      }
+
+      if (!form.recruiter_phone.trim()) {
+        newErrors.recruiter_phone = 'Contact number is required';
+      }
+
+      if (!form.password.trim()) {
+        newErrors.password = 'Password is required';
+      } else if (!isStrongPassword(form.password)) {
+        newErrors.password =
+          'Password must be at least 8 characters long and contain both letters and digits';
+      }
+
       if (!form.password_confirmation.trim()) {
         newErrors.password_confirmation = 'Confirm password is required';
       }
+
       if (
         form.password &&
         form.password_confirmation &&
@@ -388,7 +416,6 @@ export default function RegisterPage() {
 
       setSuccess(response.data.message || 'Registration successful');
 
-      // Auto-login: store user context and redirect to dashboard
       if (response.data.user) {
         localStorage.setItem('user', JSON.stringify(response.data.user));
       }
@@ -412,6 +439,8 @@ export default function RegisterPage() {
     }
   };
 
+  const textFieldSx = { '& .MuiOutlinedInput-root': { borderRadius: 2 } };
+
   const renderEmailStep = () => (
     <>
       <TextField
@@ -422,14 +451,19 @@ export default function RegisterPage() {
         onChange={handleChange('company_email')}
         error={!!errors.company_email}
         helperText={errors.company_email}
+        sx={textFieldSx}
       />
 
-      <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-        <Button variant="contained" onClick={sendOtp} disabled={otpLoading}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, mb: 2 }}>
+        <Button
+          variant="contained"
+          onClick={sendOtp}
+          disabled={otpLoading}
+          sx={{ bgcolor: ismRed, textTransform: 'none', borderRadius: 2, px: 3, py: 1 }}
+        >
           {otpLoading ? 'Sending OTP...' : 'Send OTP'}
         </Button>
-
-        {draftLoading && <CircularProgress size={24} />}
+        {draftLoading && <CircularProgress size={24} sx={{ color: ismRed }} />}
       </Box>
 
       <TextField
@@ -440,80 +474,56 @@ export default function RegisterPage() {
         onChange={handleChange('otp')}
         error={!!errors.otp}
         helperText={errors.otp}
+        sx={textFieldSx}
       />
 
       <Button
+        fullWidth
         variant="contained"
-        sx={{ mt: 2 }}
+        sx={{ mt: 3, py: 1.5, borderRadius: 10, fontWeight: 600, bgcolor: ismRed, textTransform: 'none', fontSize: '1rem' }}
         onClick={verifyOtp}
         disabled={verifyLoading}
       >
-        {verifyLoading ? 'Verifying...' : 'Verify & Proceed'}
+        {verifyLoading ? <CircularProgress size={24} color="inherit" /> : 'Verify & Proceed'}
       </Button>
     </>
   );
 
   const renderRecruiterStep = () => (
     <>
-      <TextField
-        fullWidth
-        label="Full Name of Recruiter"
-        margin="normal"
-        value={form.recruiter_name}
-        onChange={handleChange('recruiter_name')}
-        error={!!errors.recruiter_name}
-        helperText={errors.recruiter_name}
-      />
-
-      <TextField
-        fullWidth
-        label="Designation"
-        margin="normal"
-        value={form.recruiter_designation}
-        onChange={handleChange('recruiter_designation')}
-        error={!!errors.recruiter_designation}
-        helperText={errors.recruiter_designation}
-      />
-
-      <TextField
-        fullWidth
-        label="Contact Number (+91)"
-        margin="normal"
-        value={form.recruiter_phone}
-        onChange={handleChange('recruiter_phone')}
-        error={!!errors.recruiter_phone}
-        helperText={errors.recruiter_phone}
-      />
-
-      <TextField
-        fullWidth
-        label="Alternative Mobile"
-        margin="normal"
-        value={form.recruiter_alt_phone}
-        onChange={handleChange('recruiter_alt_phone')}
-      />
-
-      <TextField
-        fullWidth
-        type="password"
-        label="Password"
-        margin="normal"
-        value={form.password}
-        onChange={handleChange('password')}
-        error={!!errors.password}
-        helperText={errors.password}
-      />
-
-      <TextField
-        fullWidth
-        type="password"
-        label="Confirm Password"
-        margin="normal"
-        value={form.password_confirmation}
-        onChange={handleChange('password_confirmation')}
-        error={!!errors.password_confirmation}
-        helperText={errors.password_confirmation}
-      />
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField fullWidth label="Full Name of Recruiter" margin="normal" value={form.recruiter_name} onChange={handleChange('recruiter_name')} error={!!errors.recruiter_name} helperText={errors.recruiter_name} sx={textFieldSx} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField fullWidth label="Designation" margin="normal" value={form.recruiter_designation} onChange={handleChange('recruiter_designation')} error={!!errors.recruiter_designation} helperText={errors.recruiter_designation} sx={textFieldSx} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField fullWidth label="Contact Number (+91)" margin="normal" value={form.recruiter_phone} onChange={handleChange('recruiter_phone')} error={!!errors.recruiter_phone} helperText={errors.recruiter_phone} sx={textFieldSx} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField fullWidth label="Alternative Mobile" margin="normal" value={form.recruiter_alt_phone} onChange={handleChange('recruiter_alt_phone')} sx={textFieldSx} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField
+            fullWidth
+            type="password"
+            label="Password"
+            margin="normal"
+            value={form.password}
+            onChange={handleChange('password')}
+            error={!!errors.password}
+            helperText={
+              errors.password ||
+              'Must be at least 8 characters and include both letters and digits'
+            }
+            sx={textFieldSx}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField fullWidth type="password" label="Confirm Password" margin="normal" value={form.password_confirmation} onChange={handleChange('password_confirmation')} error={!!errors.password_confirmation} helperText={errors.password_confirmation} sx={textFieldSx} />
+        </Grid>
+      </Grid>
     </>
   );
 
@@ -521,78 +531,22 @@ export default function RegisterPage() {
     <>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="Company Name"
-            margin="normal"
-            value={form.company_name}
-            onChange={handleChange('company_name')}
-            error={!!errors.company_name}
-            helperText={errors.company_name}
-          />
+          <TextField fullWidth label="Company Name" margin="normal" value={form.company_name} onChange={handleChange('company_name')} error={!!errors.company_name} helperText={errors.company_name} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="Website"
-            margin="normal"
-            value={form.website}
-            onChange={handleChange('website')}
-            error={!!errors.website}
-            helperText={errors.website}
-          />
+          <TextField fullWidth label="Website" margin="normal" value={form.website} onChange={handleChange('website')} error={!!errors.website} helperText={errors.website} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12 }}>
-          <TextField
-            fullWidth
-            label="Postal Address"
-            margin="normal"
-            multiline
-            rows={3}
-            value={form.postal_address}
-            onChange={handleChange('postal_address')}
-            error={!!errors.postal_address}
-            helperText={errors.postal_address}
-          />
+          <TextField fullWidth label="Postal Address" margin="normal" multiline rows={3} value={form.postal_address} onChange={handleChange('postal_address')} error={!!errors.postal_address} helperText={errors.postal_address} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="No. of Employees"
-            margin="normal"
-            value={form.employee_count}
-            onChange={handleChange('employee_count')}
-            error={!!errors.employee_count}
-            helperText={errors.employee_count}
-          />
+          <TextField fullWidth label="No. of Employees" margin="normal" value={form.employee_count} onChange={handleChange('employee_count')} error={!!errors.employee_count} helperText={errors.employee_count} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="Sector"
-            margin="normal"
-            value={form.sector}
-            onChange={handleChange('sector')}
-            error={!!errors.sector}
-            helperText={errors.sector}
-          />
+          <TextField fullWidth label="Sector" margin="normal" value={form.sector} onChange={handleChange('sector')} error={!!errors.sector} helperText={errors.sector} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            select
-            fullWidth
-            label="Category / Org Type"
-            margin="normal"
-            value={form.company_type}
-            onChange={handleChange('company_type')}
-            error={!!errors.company_type}
-            helperText={errors.company_type}
-          >
+          <TextField select fullWidth label="Category / Org Type" margin="normal" value={form.company_type} onChange={handleChange('company_type')} error={!!errors.company_type} helperText={errors.company_type} sx={textFieldSx}>
             <MenuItem value="Private">Private</MenuItem>
             <MenuItem value="Government">Government</MenuItem>
             <MenuItem value="NGO">NGO</MenuItem>
@@ -601,100 +555,37 @@ export default function RegisterPage() {
             <MenuItem value="Other">Other</MenuItem>
           </TextField>
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            type="date"
-            label="Date of Establishment"
-            margin="normal"
-            InputLabelProps={{ shrink: true }}
-            value={form.date_of_establishment}
-            onChange={handleChange('date_of_establishment')}
-          />
+          <TextField fullWidth type="date" label="Date of Establishment" margin="normal" InputLabelProps={{ shrink: true }} value={form.date_of_establishment} onChange={handleChange('date_of_establishment')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="Annual Turnover"
-            margin="normal"
-            value={form.annual_turnover}
-            onChange={handleChange('annual_turnover')}
-          />
+          <TextField fullWidth label="Annual Turnover" margin="normal" value={form.annual_turnover} onChange={handleChange('annual_turnover')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="LinkedIn / Social URL"
-            margin="normal"
-            value={form.linkedin_url}
-            onChange={handleChange('linkedin_url')}
-          />
+          <TextField fullWidth label="LinkedIn / Social URL" margin="normal" value={form.linkedin_url} onChange={handleChange('linkedin_url')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12 }}>
-          <TextField
-            fullWidth
-            label="Industry Sector Tags (comma separated)"
-            margin="normal"
-            value={form.industry_tags}
-            onChange={handleChange('industry_tags')}
-          />
+          <TextField fullWidth label="Industry Sector Tags (comma separated)" margin="normal" value={form.industry_tags} onChange={handleChange('industry_tags')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="HQ Country"
-            margin="normal"
-            value={form.hq_country}
-            onChange={handleChange('hq_country')}
-          />
+          <TextField fullWidth label="HQ Country" margin="normal" value={form.hq_country} onChange={handleChange('hq_country')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField
-            fullWidth
-            label="HQ City"
-            margin="normal"
-            value={form.hq_city}
-            onChange={handleChange('hq_city')}
-          />
+          <TextField fullWidth label="HQ City" margin="normal" value={form.hq_city} onChange={handleChange('hq_city')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12 }}>
-          <TextField
-            fullWidth
-            label="Nature of Business"
-            margin="normal"
-            value={form.nature_of_business}
-            onChange={handleChange('nature_of_business')}
-          />
+          <TextField fullWidth label="Nature of Business" margin="normal" value={form.nature_of_business} onChange={handleChange('nature_of_business')} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12 }}>
-          <TextField
-            fullWidth
-            label="Company Description"
-            margin="normal"
-            multiline
-            rows={5}
-            value={form.about_company}
-            onChange={handleChange('about_company')}
-            error={!!errors.about_company}
-            helperText={errors.about_company}
-          />
+          <TextField fullWidth label="Company Description" margin="normal" multiline rows={4} value={form.about_company} onChange={handleChange('about_company')} error={!!errors.about_company} helperText={errors.about_company} sx={textFieldSx} />
         </Grid>
-
         <Grid size={{ xs: 12 }}>
-          <Button variant="outlined" component="label">
+          <Button variant="outlined" component="label" sx={{ color: ismRed, borderColor: ismRed, textTransform: 'none', borderRadius: 2 }}>
             Upload Company Logo
             <input hidden type="file" accept="image/*" onChange={handleFileChange} />
           </Button>
           {form.logo && (
-            <Typography variant="body2" sx={{ mt: 1 }}>
+            <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
               Selected file: {form.logo.name}
             </Typography>
           )}
@@ -705,70 +596,37 @@ export default function RegisterPage() {
 
   const renderContactStep = () => (
     <>
-      <Typography variant="h6" sx={{ mt: 2 }}>
+      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 1, mb: 1, color: ismRed }}>
         Head Talent Acquisition
       </Typography>
-
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Full Name" margin="normal" value={form.head_ta_name} onChange={handleChange('head_ta_name')} error={!!errors.head_ta_name} helperText={errors.head_ta_name} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Designation" margin="normal" value={form.head_ta_designation} onChange={handleChange('head_ta_designation')} error={!!errors.head_ta_designation} helperText={errors.head_ta_designation} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Email Address" margin="normal" value={form.head_ta_email} onChange={handleChange('head_ta_email')} error={!!errors.head_ta_email} helperText={errors.head_ta_email} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Mobile Number (+91)" margin="normal" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <TextField fullWidth label="Landline (Optional)" margin="normal" value={form.head_ta_landline} onChange={handleChange('head_ta_landline')} />
-        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.head_ta_name} onChange={handleChange('head_ta_name')} error={!!errors.head_ta_name} helperText={errors.head_ta_name} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.head_ta_designation} onChange={handleChange('head_ta_designation')} error={!!errors.head_ta_designation} helperText={errors.head_ta_designation} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.head_ta_email} onChange={handleChange('head_ta_email')} error={!!errors.head_ta_email} helperText={errors.head_ta_email} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.head_ta_landline} onChange={handleChange('head_ta_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
-      <Typography variant="h6" sx={{ mt: 3 }}>
+      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 4, mb: 1, color: ismRed }}>
         Primary Contact (PoC 1)
       </Typography>
-
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Full Name" margin="normal" value={form.poc1_name} onChange={handleChange('poc1_name')} error={!!errors.poc1_name} helperText={errors.poc1_name} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Designation" margin="normal" value={form.poc1_designation} onChange={handleChange('poc1_designation')} error={!!errors.poc1_designation} helperText={errors.poc1_designation} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Email Address" margin="normal" value={form.poc1_email} onChange={handleChange('poc1_email')} error={!!errors.poc1_email} helperText={errors.poc1_email} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Mobile Number (+91)" margin="normal" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <TextField fullWidth label="Landline (Optional)" margin="normal" value={form.poc1_landline} onChange={handleChange('poc1_landline')} />
-        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc1_name} onChange={handleChange('poc1_name')} error={!!errors.poc1_name} helperText={errors.poc1_name} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc1_designation} onChange={handleChange('poc1_designation')} error={!!errors.poc1_designation} helperText={errors.poc1_designation} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc1_email} onChange={handleChange('poc1_email')} error={!!errors.poc1_email} helperText={errors.poc1_email} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc1_landline} onChange={handleChange('poc1_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
-      <Typography variant="h6" sx={{ mt: 3 }}>
+      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 4, mb: 1, color: 'text.secondary' }}>
         Secondary Contact (PoC 2) — Optional
       </Typography>
-
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Full Name" margin="normal" value={form.poc2_name} onChange={handleChange('poc2_name')} error={!!errors.poc2_name} helperText={errors.poc2_name} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Designation" margin="normal" value={form.poc2_designation} onChange={handleChange('poc2_designation')} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Email Address" margin="normal" value={form.poc2_email} onChange={handleChange('poc2_email')} error={!!errors.poc2_email} helperText={errors.poc2_email} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Mobile Number (+91)" margin="normal" value={form.poc2_phone} onChange={handleChange('poc2_phone')} />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <TextField fullWidth label="Landline (Optional)" margin="normal" value={form.poc2_landline} onChange={handleChange('poc2_landline')} />
-        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc2_name} onChange={handleChange('poc2_name')} error={!!errors.poc2_name} helperText={errors.poc2_name} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc2_designation} onChange={handleChange('poc2_designation')} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc2_email} onChange={handleChange('poc2_email')} error={!!errors.poc2_email} helperText={errors.poc2_email} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc2_phone} onChange={handleChange('poc2_phone')} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc2_landline} onChange={handleChange('poc2_landline')} sx={textFieldSx} /></Grid>
       </Grid>
     </>
   );
@@ -780,49 +638,202 @@ export default function RegisterPage() {
     return renderContactStep();
   };
 
+  // Content for the left sidebar steps
+  const sidebarInfo = [
+    {
+      pill: 'INVITATION',
+      title: 'Invitation & Expression of Interest',
+      desc: 'CDC sends invitations with relevant information. You may also directly reach out at placement@admin.iitism.ac.in to initiate recruitment.',
+    },
+    {
+      pill: 'REGISTRATION',
+      title: 'Company Registration & JNF/INF Submission',
+      desc: 'Register on the portal and fill out the Job Notification Form (JNF) or Internship Notification Form (INF). Upon verification, you receive login credentials.',
+    },
+    {
+      pill: 'SELECTION',
+      title: 'Shortlisting, Interviews & Offers',
+      desc: 'Once the JNF/INF is frozen and visible to students, eligible candidates apply. Companies shortlist via CVs, Test, or GD.',
+    }
+  ];
+
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#f3f5fa', py: 4 }}>
-      <Container maxWidth="lg">
-        <Box sx={{ mb: 2 }}>
-          <Button component={Link} href="/" startIcon={<ArrowBack />} sx={{ textTransform: 'none', fontWeight: 600 }}>
-            Back to Home
+    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+
+      {/* Header Bar */}
+      <Box
+        sx={{
+          bgcolor: ismRed,
+          color: 'white',
+          px: { xs: 2, md: 6 },
+          py: 2,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          borderBottom: '1px solid rgba(255,255,255,0.1)'
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Avatar src="/images/cenetaryLogo.png" alt="IIT ISM Logo" sx={{ width: 48, height: 48, bgcolor: 'white' }} />
+          <Box>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+              Career Development Centre
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+              IIT (ISM) Dhanbad
+            </Typography>
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <IconButton sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
+            <LinkedInIcon fontSize="small" />
+          </IconButton>
+          <IconButton sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
+            <InstagramIcon fontSize="small" />
+          </IconButton>
+          <Button
+            variant="contained"
+            sx={{
+              bgcolor: 'white',
+              color: ismRed,
+              '&:hover': { bgcolor: '#f0f0f0' },
+              borderRadius: 5,
+              textTransform: 'none',
+              fontWeight: 600,
+              px: 3
+            }}
+          >
+            Contact Us
           </Button>
         </Box>
-        <Paper elevation={4} sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" fontWeight={700} gutterBottom>
-            Recruiter Registration
+      </Box>
+
+      {/* Main Content Split - STRICT FLEXBOX */}
+      <Box sx={{ display: 'flex', flexGrow: 1, flexDirection: { xs: 'column', md: 'row' } }}>
+
+        {/* Left Side - Information Pane */}
+        <Box
+          sx={{
+            width: { xs: '100%', md: '45%' },
+            bgcolor: ismRed,
+            color: 'white',
+            p: { xs: 4, md: 8 },
+            display: { xs: 'none', md: 'block' } // Hides on mobile
+          }}
+        >
+          <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
+            Join the CDC<br />Network
+          </Typography>
+          <Typography variant="subtitle1" sx={{ color: 'rgba(255,255,255,0.8)', mb: 6 }}>
+            Partner with IIT (ISM) Dhanbad to recruit top-tier talent.
           </Typography>
 
-          <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 4 }}>
-            {steps.map((label) => (
-              <Step key={label}>
-                <StepLabel>{label}</StepLabel>
-              </Step>
+          <Box sx={{ position: 'relative' }}>
+            {/* Vertical Connecting Line */}
+            <Box sx={{ position: 'absolute', top: 20, bottom: 20, left: 19, width: 2, bgcolor: 'rgba(255,255,255,0.2)', zIndex: 0 }} />
+
+            {sidebarInfo.map((step, index) => (
+              <Box key={index} sx={{ display: 'flex', mb: 6, position: 'relative', zIndex: 1 }}>
+                <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: ismRed, flexShrink: 0, mr: 3 }}>
+                  <Typography fontWeight={600}>{index + 1}</Typography>
+                </Box>
+                <Box>
+                  <Box sx={{ display: 'inline-block', bgcolor: 'rgba(255,255,255,0.1)', px: 1.5, py: 0.5, borderRadius: 1, mb: 1 }}>
+                    <Typography variant="caption" fontWeight={700} letterSpacing={1}>{step.pill}</Typography>
+                  </Box>
+                  <Typography variant="h6" fontWeight={700} gutterBottom sx={{ fontSize: '1.1rem' }}>{step.title}</Typography>
+                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>{step.desc}</Typography>
+                </Box>
+              </Box>
             ))}
-          </Stepper>
+          </Box>
+        </Box>
 
-          {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-          {generalError && <Alert severity="error" sx={{ mb: 2 }}>{generalError}</Alert>}
+        {/* Right Side - Registration Form */}
+        <Box
+          sx={{
+            width: { xs: '100%', md: '55%' },
+            display: 'flex',
+            justifyContent: 'center',
+            p: { xs: 3, sm: 5, md: 8 },
+            bgcolor: 'white',
+          }}
+        >
+          <Box sx={{ maxWidth: 650, width: '100%' }}>
 
-          {renderStepContent()}
-
-          {activeStep > 0 && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
-              <Button onClick={handleBack}>Back</Button>
-
-              {activeStep < 3 ? (
-                <Button variant="contained" onClick={handleNext}>
-                  Next
-                </Button>
-              ) : (
-                <Button variant="contained" onClick={handleSubmit} disabled={loading}>
-                  {loading ? 'Submitting...' : 'Submit Registration'}
-                </Button>
-              )}
+            <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button component={Link} href="/login" startIcon={<ArrowBack />} sx={{ textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}>
+                Back to Login
+              </Button>
             </Box>
-          )}
-        </Paper>
-      </Container>
+
+            <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
+              Create Account
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+              Register your company to access the recruitment portal.
+            </Typography>
+
+            <Stepper
+              activeStep={activeStep}
+              alternativeLabel
+              sx={{
+                mb: 5,
+                '& .MuiStepIcon-root.Mui-active': { color: ismRed },
+                '& .MuiStepIcon-root.Mui-completed': { color: ismRed },
+              }}
+            >
+              {stepsList.map((label) => (
+                <Step key={label}>
+                  <StepLabel>{label}</StepLabel>
+                </Step>
+              ))}
+            </Stepper>
+
+            {success && <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }}>{success}</Alert>}
+            {generalError && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>{generalError}</Alert>}
+
+            {/* Render Form based on Step */}
+            <Box sx={{ minHeight: '300px' }}>
+              {renderStepContent()}
+            </Box>
+
+            {/* Stepper Navigation Buttons */}
+            {activeStep > 0 && (
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 5, pt: 3, borderTop: '1px solid #eee' }}>
+                <Button
+                  onClick={handleBack}
+                  variant="outlined"
+                  sx={{ borderRadius: 10, px: 4, textTransform: 'none', fontWeight: 600, color: 'text.primary', borderColor: '#ccc' }}
+                >
+                  Back
+                </Button>
+
+                {activeStep < 3 ? (
+                  <Button
+                    variant="contained"
+                    onClick={handleNext}
+                    sx={{ bgcolor: ismRed, borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
+                  >
+                    Next Step
+                  </Button>
+                ) : (
+                  <Button
+                    variant="contained"
+                    onClick={handleSubmit}
+                    disabled={loading}
+                    sx={{ bgcolor: ismRed, borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
+                  >
+                    {loading ? <CircularProgress size={24} color="inherit" /> : 'Complete Registration'}
+                  </Button>
+                )}
+              </Box>
+            )}
+
+          </Box>
+        </Box>
+
+      </Box>
     </Box>
   );
 }

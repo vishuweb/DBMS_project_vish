@@ -15,11 +15,20 @@ use Illuminate\Support\Facades\Hash;
 
 class RegistrationController extends Controller
 {
+
     public function sendOtp(Request $request, GlobalMailService $mailService)
     {
         $validated = $request->validate([
             'email' => 'required|email',
         ]);
+
+        $existingUser = User::where('email', $validated['email'])->first();
+
+        if ($existingUser) {
+            return response()->json([
+                'message' => 'Account already exists with this email.',
+            ], 422);
+        }
 
         $otp = (string) random_int(100000, 999999);
 
@@ -42,6 +51,8 @@ class RegistrationController extends Controller
             'message' => 'OTP sent successfully to your email.',
         ]);
     }
+
+
 
     public function verifyOtp(Request $request)
     {
@@ -148,7 +159,13 @@ class RegistrationController extends Controller
             'recruiter_designation' => 'required|string|max:255',
             'recruiter_phone' => 'required|string|max:20',
             'recruiter_alt_phone' => 'nullable|string|max:20',
-            'password' => 'required|min:8|confirmed',
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/',
+                'confirmed',
+            ],
 
             'company_name' => 'required|string|max:255',
             'website' => 'required|string|max:255',
