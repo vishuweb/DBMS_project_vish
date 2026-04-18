@@ -23,7 +23,7 @@ import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import api from '@/lib/api';
 
-const ismRed = '#7d0000'; // Theme color
+
 
 const stepsList = [
   'Email Verification',
@@ -459,11 +459,11 @@ export default function RegisterPage() {
           variant="contained"
           onClick={sendOtp}
           disabled={otpLoading}
-          sx={{ bgcolor: ismRed, textTransform: 'none', borderRadius: 2, px: 3, py: 1 }}
+          sx={{ bgcolor: 'primary.main', textTransform: 'none', borderRadius: 2, px: 3, py: 1 }}
         >
           {otpLoading ? 'Sending OTP...' : 'Send OTP'}
         </Button>
-        {draftLoading && <CircularProgress size={24} sx={{ color: ismRed }} />}
+        {draftLoading && <CircularProgress size={24} sx={{ color: 'primary.main' }} />}
       </Box>
 
       <TextField
@@ -480,7 +480,7 @@ export default function RegisterPage() {
       <Button
         fullWidth
         variant="contained"
-        sx={{ mt: 3, py: 1.5, borderRadius: 10, fontWeight: 600, bgcolor: ismRed, textTransform: 'none', fontSize: '1rem' }}
+        sx={{ mt: 3, py: 1.5, borderRadius: 10, fontWeight: 600, bgcolor: 'primary.main', textTransform: 'none', fontSize: '1rem' }}
         onClick={verifyOtp}
         disabled={verifyLoading}
       >
@@ -580,7 +580,7 @@ export default function RegisterPage() {
           <TextField fullWidth label="Company Description" margin="normal" multiline rows={4} value={form.about_company} onChange={handleChange('about_company')} error={!!errors.about_company} helperText={errors.about_company} sx={textFieldSx} />
         </Grid>
         <Grid size={{ xs: 12 }}>
-          <Button variant="outlined" component="label" sx={{ color: ismRed, borderColor: ismRed, textTransform: 'none', borderRadius: 2 }}>
+          <Button variant="outlined" component="label" sx={{ color: 'primary.main', borderColor: 'primary.main', textTransform: 'none', borderRadius: 2 }}>
             Upload Company Logo
             <input hidden type="file" accept="image/*" onChange={handleFileChange} />
           </Button>
@@ -596,7 +596,7 @@ export default function RegisterPage() {
 
   const renderContactStep = () => (
     <>
-      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 1, mb: 1, color: ismRed }}>
+      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 1, mb: 1, color: 'primary.main' }}>
         Head Talent Acquisition
       </Typography>
       <Grid container spacing={2}>
@@ -607,7 +607,7 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.head_ta_landline} onChange={handleChange('head_ta_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
-      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 4, mb: 1, color: ismRed }}>
+      <Typography variant="subtitle1" fontWeight={700} sx={{ mt: 4, mb: 1, color: 'primary.main' }}>
         Primary Contact (PoC 1)
       </Typography>
       <Grid container spacing={2}>
@@ -663,7 +663,7 @@ export default function RegisterPage() {
       {/* Header Bar */}
       <Box
         sx={{
-          bgcolor: ismRed,
+          bgcolor: 'primary.main',
           color: 'white',
           px: { xs: 2, md: 6 },
           py: 2,
@@ -695,7 +695,7 @@ export default function RegisterPage() {
             variant="contained"
             sx={{
               bgcolor: 'white',
-              color: ismRed,
+              color: 'primary.main',
               '&:hover': { bgcolor: '#f0f0f0' },
               borderRadius: 5,
               textTransform: 'none',
@@ -715,7 +715,7 @@ export default function RegisterPage() {
         <Box
           sx={{
             width: { xs: '100%', md: '45%' },
-            bgcolor: ismRed,
+            bgcolor: 'primary.main',
             color: 'white',
             p: { xs: 4, md: 8 },
             display: { xs: 'none', md: 'block' } // Hides on mobile
@@ -734,7 +734,7 @@ export default function RegisterPage() {
 
             {sidebarInfo.map((step, index) => (
               <Box key={index} sx={{ display: 'flex', mb: 6, position: 'relative', zIndex: 1 }}>
-                <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: ismRed, flexShrink: 0, mr: 3 }}>
+                <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.main', flexShrink: 0, mr: 3 }}>
                   <Typography fontWeight={600}>{index + 1}</Typography>
                 </Box>
                 <Box>
@@ -779,8 +779,8 @@ export default function RegisterPage() {
               alternativeLabel
               sx={{
                 mb: 5,
-                '& .MuiStepIcon-root.Mui-active': { color: ismRed },
-                '& .MuiStepIcon-root.Mui-completed': { color: ismRed },
+                '& .MuiStepIcon-root.Mui-active': { color: 'primary.main' },
+                '& .MuiStepIcon-root.Mui-completed': { color: 'primary.main' },
               }}
             >
               {stepsList.map((label) => (
@@ -813,7 +813,7 @@ export default function RegisterPage() {
                   <Button
                     variant="contained"
                     onClick={handleNext}
-                    sx={{ bgcolor: ismRed, borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
+                    sx={{ bgcolor: 'primary.main', borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
                   >
                     Next Step
                   </Button>
@@ -822,7 +822,7 @@ export default function RegisterPage() {
                     variant="contained"
                     onClick={handleSubmit}
                     disabled={loading}
-                    sx={{ bgcolor: ismRed, borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
+                    sx={{ bgcolor: 'primary.main', borderRadius: 10, px: 5, textTransform: 'none', fontWeight: 600 }}
                   >
                     {loading ? <CircularProgress size={24} color="inherit" /> : 'Complete Registration'}
                   </Button>

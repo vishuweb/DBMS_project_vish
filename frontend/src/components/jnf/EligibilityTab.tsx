@@ -48,15 +48,15 @@ function defaultEntries(branches: string[]): ProgramMap {
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '8px',
-    '&:hover fieldset': { borderColor: '#3b82f6' },
-    '&.Mui-focused fieldset': { borderColor: '#1E40AF' },
+    '&:hover fieldset': { borderColor: '#8A0303' },
+    '&.Mui-focused fieldset': { borderColor: '#7d0000' },
   },
 };
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
-      <Box sx={{ width: 4, height: 20, bgcolor: '#1E40AF', borderRadius: '2px', mt: 0.3 }} />
+      <Box sx={{ width: 4, height: 20, bgcolor: '#7d0000', borderRadius: '2px', mt: 0.3 }} />
       <Box>
         <Typography fontWeight={700} fontSize={15} color="#1e293b">{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
@@ -67,7 +67,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 }
 
 function ProgramSection({
-  title, branches, entries, onChange, color = '#1E40AF',
+  title, branches, entries, onChange, color = '#7d0000',
 }: {
   title: string;
   branches: string[];
@@ -309,7 +309,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
               onClick={applyGlobal}
               sx={{
                 borderRadius: '10px', textTransform: 'none', fontWeight: 700,
-                bgcolor: '#1E40AF', width: '100%',
+                bgcolor: '#7d0000', width: '100%',
                 '&:hover': { bgcolor: '#1d3fa0' },
               }}
             >
@@ -321,7 +321,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
 
       {/* Programme Sections */}
       <SectionHeader title="Eligible Programmes & Branches" subtitle="Select all applicable branches and set per-branch criteria" />
-      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech" branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#1E40AF" />
+      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech" branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#7d0000" />
       <ProgramSection title="M.Tech (GATE)" branches={MTECH_BRANCHES} entries={mtech} onChange={setMtech} color="#7c3aed" />
       <ProgramSection title="M.Sc / M.Sc.Tech (JAM)" branches={MSC_BRANCHES} entries={msc} onChange={setMsc} color="#0891b2" />
       <ProgramSection title="MBA (CAT)" branches={MBA_BRANCHES} entries={mba} onChange={setMba} color="#b45309" />
@@ -336,7 +336,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
               <Switch
                 checked={phdEnabled}
                 onChange={e => setPhdEnabled(e.target.checked)}
-                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
               />
             </Box>
             <Collapse in={phdEnabled}>
@@ -360,7 +360,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
               <Switch
                 checked={maEnabled}
                 onChange={e => setMaEnabled(e.target.checked)}
-                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
               />
             </Box>
           </Paper>
@@ -402,7 +402,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
         <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
           sx={{
             borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
-            background: 'linear-gradient(90deg,#1E40AF,#2563eb)',
+            background: 'linear-gradient(90deg,#7d0000,#4a0000)',
             boxShadow: '0 4px 14px rgba(30,64,175,0.3)',
           }}>
           Save & Continue

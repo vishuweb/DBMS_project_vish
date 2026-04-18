@@ -24,6 +24,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ReplayIcon from '@mui/icons-material/Replay';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DownloadIcon from '@mui/icons-material/Download';
 import Link from 'next/link';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -151,7 +152,7 @@ export default function AdminJnfDetail() {
           <Typography variant="h6" fontWeight={700} mb={2}>
             Administrative Actions
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
               variant="contained"
               startIcon={<CheckCircleIcon />}
@@ -164,7 +165,7 @@ export default function AdminJnfDetail() {
               variant="contained"
               startIcon={<ReplayIcon />}
               onClick={() => handleOpenDialog('reverted')}
-              sx={{ bgcolor: '#1E40AF', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
+              sx={{ bgcolor: '#7d0000', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
             >
               Request Changes
             </Button>
@@ -176,12 +177,32 @@ export default function AdminJnfDetail() {
             >
               Reject Form
             </Button>
+            <Box sx={{ ml: 'auto' }}>
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={() => {
+                  const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${id}`;
+                  window.open(url, '_blank');
+                }}
+                sx={{
+                  borderColor: '#059669',
+                  color: '#059669',
+                  fontWeight: 700,
+                  borderRadius: '12px',
+                  px: 3,
+                  '&:hover': { borderColor: '#047857', bgcolor: '#ecfdf5', color: '#047857' },
+                }}
+              >
+                Download PDF
+              </Button>
+            </Box>
           </Box>
         </Paper>
 
         {/* Form Details Readonly Display */}
         <Grid container spacing={3}>
-          <Grid item xs={12} md={8}>
+          <Grid size={{ xs: 12, md: 8 }}>
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Job Description
@@ -196,19 +217,19 @@ export default function AdminJnfDetail() {
                 Location & Requirements
               </Typography>
               <Grid container spacing={2}>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Location Type</Typography>
                   <Typography variant="body1">{jnf.location_type}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Location Text</Typography>
                   <Typography variant="body1">{jnf.location_text}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Vacancies / Recruits</Typography>
                   <Typography variant="body1">{jnf.min_recruits} - {jnf.max_recruits}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Joining Date</Typography>
                   <Typography variant="body1">
                     {jnf.joining_date ? new Date(jnf.joining_date).toLocaleDateString() : 'N/A'}
@@ -218,7 +239,7 @@ export default function AdminJnfDetail() {
             </Paper>
           </Grid>
           
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Prior Admin Notes

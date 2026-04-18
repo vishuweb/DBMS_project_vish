@@ -31,15 +31,15 @@ const BONUS_FIELDS = [
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '8px',
-    '&:hover fieldset': { borderColor: '#3b82f6' },
-    '&.Mui-focused fieldset': { borderColor: '#1E40AF' },
+    '&:hover fieldset': { borderColor: '#8A0303' },
+    '&.Mui-focused fieldset': { borderColor: '#7d0000' },
   },
 };
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
-      <Box sx={{ width: 4, height: 20, bgcolor: '#1E40AF', borderRadius: '2px', mt: 0.3 }} />
+      <Box sx={{ width: 4, height: 20, bgcolor: '#7d0000', borderRadius: '2px', mt: 0.3 }} />
       <Box>
         <Typography fontWeight={700} fontSize={15} color="#1e293b">{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
@@ -142,13 +142,13 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
               Same salary structure for all programmes?
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
-              <Typography variant="caption" color={!sameForAll ? '#1E40AF' : 'text.secondary'} fontWeight={600}>Per Programme</Typography>
+              <Typography variant="caption" color={!sameForAll ? '#7d0000' : 'text.secondary'} fontWeight={600}>Per Programme</Typography>
               <Switch
                 checked={sameForAll}
                 onChange={e => setSameForAll(e.target.checked)}
-                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
               />
-              <Typography variant="caption" color={sameForAll ? '#1E40AF' : 'text.secondary'} fontWeight={600}>Same for All</Typography>
+              <Typography variant="caption" color={sameForAll ? '#7d0000' : 'text.secondary'} fontWeight={600}>Same for All</Typography>
             </Box>
           </Paper>
         </Grid>
@@ -200,7 +200,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
           <Grid size={{ xs: 12, sm: 6 }} key={key}>
             <Paper elevation={0} sx={{
               border: '1px solid', borderRadius: '12px', p: 2,
-              borderColor: bonuses[key].enabled ? '#1E40AF40' : 'rgba(0,0,0,0.08)',
+              borderColor: bonuses[key].enabled ? '#7d000040' : 'rgba(0,0,0,0.08)',
               bgcolor: bonuses[key].enabled ? '#f0f4ff' : 'transparent',
               transition: 'all 0.2s',
             }}>
@@ -209,7 +209,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
                 <Switch
                   checked={bonuses[key].enabled} size="small"
                   onChange={e => updateBonus(key, 'enabled', e.target.checked)}
-                  sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+                  sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
                 />
               </Box>
               <Collapse in={bonuses[key].enabled}>
@@ -229,7 +229,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
       {/* ESOPs */}
       <Paper elevation={0} sx={{
         border: '1px solid', borderRadius: '14px', p: 2.5, mb: 3,
-        borderColor: esops ? '#1E40AF40' : 'rgba(0,0,0,0.08)',
+        borderColor: esops ? '#7d000040' : 'rgba(0,0,0,0.08)',
         bgcolor: esops ? '#f0f4ff' : 'transparent', transition: 'all 0.2s',
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: esops ? 2 : 0 }}>
@@ -239,7 +239,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
           </Box>
           <Switch
             checked={esops} onChange={e => setEsops(e.target.checked)}
-            sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+            sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
           />
         </Box>
         <Collapse in={esops}>
@@ -307,7 +307,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
           ← Previous
         </Button>
         <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#1E40AF,#2563eb)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
           Save & Continue
         </Button>
       </Box>

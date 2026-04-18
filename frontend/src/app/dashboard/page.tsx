@@ -34,6 +34,7 @@ import EditNoteIcon from '@mui/icons-material/EditNote';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import DownloadIcon from '@mui/icons-material/Download';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -181,7 +182,7 @@ const LOCATION_LABEL: Record<string, string> = {
 };
 
 const DEPT_COLORS: Record<string, string> = {
-  Engineering: '#3b82f6',
+  Engineering: '#8A0303',
   Analytics: '#8b5cf6',
   Product: '#f59e0b',
   'R&D': '#10b981',
@@ -263,7 +264,7 @@ export default function DashboardPage() {
             variant="contained"
             startIcon={<AddIcon />}
             sx={{
-              background: 'linear-gradient(90deg, #1E40AF, #2563eb)',
+              background: 'linear-gradient(90deg, #7d0000, #4a0000)',
               borderRadius: '12px',
               px: 3,
               py: 1.2,
@@ -346,14 +347,14 @@ export default function DashboardPage() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TrendingUpIcon sx={{ color: '#1E40AF', fontSize: 22 }} />
+              <TrendingUpIcon sx={{ color: '#7d0000', fontSize: 22 }} />
               <Typography variant="h6" fontWeight={700} fontSize={17}>
                 All JNF Applications
               </Typography>
               <Chip
                 label={`${filtered.length} records`}
                 size="small"
-                sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
+                sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
               />
             </Box>
 
@@ -440,7 +441,7 @@ export default function DashboardPage() {
                       >
                         {/* JNF Code */}
                         <TableCell>
-                          <Typography variant="body2" fontWeight={700} color="#1E40AF" fontFamily="monospace" fontSize={13}>
+                          <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
                             {jnf.jnf_code}
                           </Typography>
                         </TableCell>
@@ -518,21 +519,37 @@ export default function DashboardPage() {
 
                         {/* Actions */}
                         <TableCell>
-                          <Tooltip title="View Details">
-                            <IconButton
-                              component={Link}
-                              href={`/dashboard/jnfs/${jnf.id}`}
-                              size="small"
-                              sx={{
-                                bgcolor: '#eff6ff',
-                                color: '#1E40AF',
-                                '&:hover': { bgcolor: '#dbeafe' },
-                                borderRadius: '8px',
-                              }}
-                            >
-                              <VisibilityIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Tooltip title="View Details">
+                              <IconButton
+                                component={Link}
+                                href={`/dashboard/jnfs/${jnf.id}`}
+                                size="small"
+                                sx={{
+                                  bgcolor: '#fdf2f2',
+                                  color: '#7d0000',
+                                  '&:hover': { bgcolor: '#f8ecec' },
+                                  borderRadius: '8px',
+                                }}
+                              >
+                                <VisibilityIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            {jnf.status !== 'draft' && (
+                              <Tooltip title="Download PDF">
+                                <IconButton
+                                  onClick={() => {
+                                    const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${jnf.id}`;
+                                    window.open(url, '_blank');
+                                  }}
+                                  size="small"
+                                  sx={{ bgcolor: '#ecfdf5', color: '#059669', '&:hover': { bgcolor: '#d1fae5' }, borderRadius: '8px' }}
+                                >
+                                  <DownloadIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                          </Box>
                         </TableCell>
                       </TableRow>
                     ))}

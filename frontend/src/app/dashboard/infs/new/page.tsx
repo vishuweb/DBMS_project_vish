@@ -31,10 +31,10 @@ const STEPS = [
 const ColorConnector = styled(StepConnector)(() => ({
   [`&.${stepConnectorClasses.alternativeLabel}`]: { top: 22 },
   [`&.${stepConnectorClasses.active}`]: {
-    [`& .${stepConnectorClasses.line}`]: { backgroundImage: 'linear-gradient(90deg,#1E40AF,#3b82f6)' },
+    [`& .${stepConnectorClasses.line}`]: { backgroundImage: 'linear-gradient(90deg,#7d0000,#8A0303)' },
   },
   [`&.${stepConnectorClasses.completed}`]: {
-    [`& .${stepConnectorClasses.line}`]: { backgroundImage: 'linear-gradient(90deg,#1E40AF,#3b82f6)' },
+    [`& .${stepConnectorClasses.line}`]: { backgroundImage: 'linear-gradient(90deg,#7d0000,#8A0303)' },
   },
   [`& .${stepConnectorClasses.line}`]: {
     height: 3, border: 0, backgroundColor: '#e2e8f0', borderRadius: 1,
@@ -44,7 +44,7 @@ const ColorConnector = styled(StepConnector)(() => ({
 const ColorStepIconRoot = styled('div')<{ ownerState: { active?: boolean; completed?: boolean } }>(
   ({ ownerState }) => ({
     background: ownerState.completed || ownerState.active
-      ? 'linear-gradient(135deg,#1E40AF,#3b82f6)'
+      ? 'linear-gradient(135deg,#7d0000,#8A0303)'
       : '#e2e8f0',
     zIndex: 1,
     color: ownerState.completed || ownerState.active ? '#fff' : '#94a3b8',
@@ -97,7 +97,7 @@ export default function NewInfPage() {
           <Typography color="text.secondary">/</Typography>
           <Typography fontWeight={600} color="text.primary">Submit New INF</Typography>
           <Chip label="2024–25" size="small"
-            sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 700, fontSize: 11, ml: 1 }} />
+            sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 700, fontSize: 11, ml: 1 }} />
         </Box>
 
         {/* Page Title */}
@@ -120,7 +120,7 @@ export default function NewInfPage() {
                   sx={{
                     '& .MuiStepLabel-label': {
                       fontSize: 12, fontWeight: idx === activeStep ? 700 : 400,
-                      color: idx === activeStep ? '#1E40AF' : idx < activeStep ? '#16a34a' : '#94a3b8',
+                      color: idx === activeStep ? '#7d0000' : idx < activeStep ? '#16a34a' : '#94a3b8',
                       mt: 0.5,
                     },
                   }}
@@ -137,7 +137,7 @@ export default function NewInfPage() {
           {/* Section Header */}
           <Box sx={{
             px: 4, py: 2.5,
-            background: 'linear-gradient(90deg, #0f172a, #1e3a5f)',
+            background: 'linear-gradient(90deg, #1f0101, #4a0000)',
             display: 'flex', alignItems: 'center', gap: 2,
           }}>
             <Box sx={{

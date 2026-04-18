@@ -13,6 +13,7 @@ import {
   Avatar,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DownloadIcon from '@mui/icons-material/Download';
 import BusinessIcon from '@mui/icons-material/Business';
 import WorkIcon from '@mui/icons-material/Work';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
@@ -110,7 +111,7 @@ function SectionCard({ title, icon, children }: { title: string; icon: React.Rea
   return (
     <Paper elevation={0} sx={{ borderRadius: '16px', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', mb: 3 }}>
       <Box sx={{ px: 3, py: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: '1px solid rgba(0,0,0,0.05)', bgcolor: '#fafbff' }}>
-        <Box sx={{ color: '#1E40AF' }}>{icon}</Box>
+        <Box sx={{ color: '#7d0000' }}>{icon}</Box>
         <Typography variant="subtitle1" fontWeight={700} fontSize={15}>{title}</Typography>
       </Box>
       <Box sx={{ p: 3 }}>{children}</Box>
@@ -199,24 +200,48 @@ export default function JnfDetailPage({ params }: { params: any }) {
                 {jnf.jnf_code} &nbsp;·&nbsp; {jnf.department_function} &nbsp;·&nbsp; Cycle: {jnf.recruitment_cycle}
               </Typography>
             </Box>
-            <Box
-              sx={{
-                px: 3,
-                py: 1.5,
-                borderRadius: '12px',
-                background: 'linear-gradient(135deg, #0f172a, #1e3a5f)',
-                color: '#fff',
-                textAlign: 'center',
-              }}
-            >
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block', fontSize: 10, letterSpacing: 1 }}>
-                SUBMITTED
-              </Typography>
-              <Typography variant="body2" fontWeight={700} fontSize={13}>
-                {jnf.submitted_at
-                  ? new Date(jnf.submitted_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                  : 'Not submitted'}
-              </Typography>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+              {jnf.status !== 'draft' && (
+                <Button
+                  variant="contained"
+                  startIcon={<DownloadIcon />}
+                  onClick={() => {
+                    const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${id}`;
+                    window.open(url, '_blank');
+                  }}
+                  sx={{
+                    background: 'linear-gradient(90deg, #065f46, #059669)',
+                    borderRadius: '12px',
+                    px: 3,
+                    py: 1.2,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    boxShadow: '0 4px 14px rgba(5,150,105,0.3)',
+                    '&:hover': { background: 'linear-gradient(90deg, #047857, #10b981)', boxShadow: '0 6px 20px rgba(5,150,105,0.4)' },
+                  }}
+                >
+                  Download PDF
+                </Button>
+              )}
+              <Box
+                sx={{
+                  px: 3,
+                  py: 1.5,
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #1f0101, #4a0000)',
+                  color: '#fff',
+                  textAlign: 'center',
+                }}
+              >
+                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block', fontSize: 10, letterSpacing: 1 }}>
+                  SUBMITTED
+                </Typography>
+                <Typography variant="body2" fontWeight={700} fontSize={13}>
+                  {jnf.submitted_at
+                    ? new Date(jnf.submitted_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : 'Not submitted'}
+                </Typography>
+              </Box>
             </Box>
           </Box>
         </Box>
@@ -281,7 +306,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                         key={s.trim()}
                         label={s.trim()}
                         size="small"
-                        sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 500, fontSize: 12, borderRadius: '6px' }}
+                        sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 500, fontSize: 12, borderRadius: '6px' }}
                       />
                     ))}
                   </Box>
@@ -311,7 +336,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                     '&:last-child': { mb: 0 },
                   }}
                 >
-                  <Typography variant="body2" fontWeight={700} color="#1E40AF" mb={1.5}>
+                  <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1.5}>
                     {ap.program_department_map?.display_name || `Program #${ap.id}`}
                   </Typography>
                   <Grid container spacing={1.5}>
@@ -353,7 +378,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                       width: 36,
                       height: 36,
                       borderRadius: '10px',
-                      background: 'linear-gradient(135deg, #1E40AF, #2563eb)',
+                      background: 'linear-gradient(135deg, #7d0000, #4a0000)',
                       color: '#fff',
                       display: 'flex',
                       alignItems: 'center',
@@ -391,7 +416,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
             {/* Company Info */}
             <SectionCard title="Company" icon={<BusinessIcon />}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                <Avatar sx={{ bgcolor: '#1E40AF', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
+                <Avatar sx={{ bgcolor: '#7d0000', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
                   {(jnf.company?.company_name || 'C').charAt(0)}
                 </Avatar>
                 <Box>
@@ -405,7 +430,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                 <InfoRow
                   label="Website"
                   value={
-                    <a href={jnf.company.website} target="_blank" rel="noreferrer" style={{ color: '#1E40AF' }}>
+                    <a href={jnf.company.website} target="_blank" rel="noreferrer" style={{ color: '#7d0000' }}>
                       {jnf.company.website.replace('https://', '')}
                     </a>
                   }
@@ -498,7 +523,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                         width: 24,
                         height: 24,
                         borderRadius: '50%',
-                        bgcolor: (event.new_status || event.action) === 'approved' ? '#dcfce7' : (event.new_status || event.action) === 'rejected' ? '#fee2e2' : '#dbeafe',
+                        bgcolor: (event.new_status || event.action) === 'approved' ? '#dcfce7' : (event.new_status || event.action) === 'rejected' ? '#fee2e2' : '#f8ecec',
                         border: `2px solid ${(event.new_status || event.action) === 'approved' ? '#16a34a' : (event.new_status || event.action) === 'rejected' ? '#dc2626' : '#1d4ed8'}`,
                         flexShrink: 0,
                         zIndex: 1,

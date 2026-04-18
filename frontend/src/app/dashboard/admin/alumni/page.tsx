@@ -348,9 +348,9 @@ export default function AdminAlumniPage() {
                               rel="noopener noreferrer"
                               size="small"
                               sx={{
-                                bgcolor: '#eff6ff',
+                                bgcolor: '#fdf2f2',
                                 color: '#0a66c2',
-                                '&:hover': { bgcolor: '#dbeafe' },
+                                '&:hover': { bgcolor: '#f8ecec' },
                                 borderRadius: '8px',
                               }}
                             >

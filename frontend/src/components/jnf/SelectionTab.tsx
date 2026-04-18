@@ -22,15 +22,15 @@ interface Props {
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '8px',
-    '&:hover fieldset': { borderColor: '#3b82f6' },
-    '&.Mui-focused fieldset': { borderColor: '#1E40AF' },
+    '&:hover fieldset': { borderColor: '#8A0303' },
+    '&.Mui-focused fieldset': { borderColor: '#7d0000' },
   },
 };
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
-      <Box sx={{ width: 4, height: 20, bgcolor: '#1E40AF', borderRadius: '2px', mt: 0.3 }} />
+      <Box sx={{ width: 4, height: 20, bgcolor: '#7d0000', borderRadius: '2px', mt: 0.3 }} />
       <Box>
         <Typography fontWeight={700} fontSize={15} color="#1e293b">{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
@@ -53,20 +53,20 @@ function StageToggleRow({
   return (
     <Paper elevation={0} sx={{
       border: '1px solid', mb: 2, overflow: 'hidden',
-      borderColor: enabled ? '#1E40AF40' : 'rgba(0,0,0,0.08)',
+      borderColor: enabled ? '#7d000040' : 'rgba(0,0,0,0.08)',
       borderRadius: '12px',
       bgcolor: enabled ? '#f0f4ff' : 'transparent',
       transition: 'all 0.2s',
     }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 1.8 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: enabled ? '#1E40AF' : '#cbd5e1', transition: 'background 0.2s' }} />
+          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: enabled ? '#7d0000' : '#cbd5e1', transition: 'background 0.2s' }} />
           <Typography fontWeight={600} fontSize={14} color={enabled ? '#1e293b' : '#94a3b8'}>{label}</Typography>
-          {enabled && <Chip label="Included" size="small" sx={{ bgcolor: '#1E40AF', color: '#fff', fontWeight: 700, fontSize: 10, height: 18 }} />}
+          {enabled && <Chip label="Included" size="small" sx={{ bgcolor: '#7d0000', color: '#fff', fontWeight: 700, fontSize: 10, height: 18 }} />}
         </Box>
         <Switch
           checked={enabled} onChange={onToggle}
-          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }}
+          sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
         />
       </Box>
       <Collapse in={enabled}>
@@ -83,7 +83,7 @@ function TestRoundCard({
   return (
     <Paper elevation={0} sx={{ border: '1px solid rgba(0,0,0,0.1)', borderRadius: '12px', p: 2, mb: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-        <Chip label={`Round ${index + 1}`} size="small" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 700, fontSize: 11 }} />
+        <Chip label={`Round ${index + 1}`} size="small" sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 700, fontSize: 11 }} />
         <IconButton size="small" onClick={onRemove} sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}>
           <RemoveIcon fontSize="small" />
         </IconButton>
@@ -217,7 +217,7 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
         ))}
         {testRounds.length < 10 && (
           <Button size="small" startIcon={<AddIcon />} onClick={addTestRound}
-            sx={{ textTransform: 'none', fontWeight: 600, color: '#1E40AF', mt: 0.5 }}>
+            sx={{ textTransform: 'none', fontWeight: 600, color: '#7d0000', mt: 0.5 }}>
             Add Test Round ({testRounds.length}/10)
           </Button>
         )}
@@ -267,7 +267,7 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
         <Grid size={{ xs: 12, sm: 6 }}>
           <Paper elevation={0} sx={{
             border: '1px solid', borderRadius: '12px', px: 2.5, py: 2,
-            borderColor: psychometric ? '#1E40AF40' : 'rgba(0,0,0,0.08)',
+            borderColor: psychometric ? '#7d000040' : 'rgba(0,0,0,0.08)',
             bgcolor: psychometric ? '#f0f4ff' : 'transparent', transition: 'all 0.2s',
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -276,7 +276,7 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
                 <Typography variant="caption" color="text.secondary">Personality / behavioural assessment</Typography>
               </Box>
               <Switch checked={psychometric} onChange={e => setPsychometric(e.target.checked)}
-                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#1E40AF' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#1E40AF' } }} />
+                sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }} />
             </Box>
           </Paper>
         </Grid>
@@ -324,7 +324,7 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
           ← Previous
         </Button>
         <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#1E40AF,#2563eb)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
           Save & Continue
         </Button>
       </Box>

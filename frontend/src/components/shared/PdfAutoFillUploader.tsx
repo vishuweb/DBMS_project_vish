@@ -155,22 +155,22 @@ export default function PdfAutoFillUploader({ formType, onParsed }: Props) {
           onDrop={onDrop}
           onClick={() => !loading && inputRef.current?.click()}
           sx={{
-            border: `2px dashed ${dragging ? '#2563eb' : '#bfdbfe'}`,
+            border: `2px dashed ${dragging ? '#4a0000' : '#bfdbfe'}`,
             borderRadius: '14px',
             p: 4,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             gap: 1.5,
-            bgcolor: dragging ? '#dbeafe' : '#f0f9ff',
+            bgcolor: dragging ? '#f8ecec' : '#f0f9ff',
             cursor: loading ? 'default' : 'pointer',
             transition: 'all 0.2s',
-            '&:hover': loading ? {} : { borderColor: '#3b82f6', bgcolor: '#e0f2fe' },
+            '&:hover': loading ? {} : { borderColor: '#8A0303', bgcolor: '#e0f2fe' },
           }}
         >
           {loading ? (
             <>
-              <CircularProgress size={36} sx={{ color: '#3b82f6' }} />
+              <CircularProgress size={36} sx={{ color: '#8A0303' }} />
               <Typography fontWeight={600} color="#1d4ed8">
                 Parsing PDF…
               </Typography>
@@ -183,7 +183,7 @@ export default function PdfAutoFillUploader({ formType, onParsed }: Props) {
             <>
               <Box sx={{
                 width: 52, height: 52, borderRadius: '14px',
-                background: 'linear-gradient(135deg,#1E40AF,#3b82f6)',
+                background: 'linear-gradient(135deg,#7d0000,#8A0303)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <AutoFixHighIcon sx={{ color: '#fff', fontSize: 28 }} />
@@ -200,7 +200,7 @@ export default function PdfAutoFillUploader({ formType, onParsed }: Props) {
                 sx={{
                   mt: 0.5, borderRadius: '10px', textTransform: 'none',
                   fontWeight: 600, borderColor: '#93c5fd', color: '#1d4ed8',
-                  '&:hover': { borderColor: '#2563eb', bgcolor: '#eff6ff' },
+                  '&:hover': { borderColor: '#4a0000', bgcolor: '#fdf2f2' },
                 }}
               >
                 Browse PDF (max 5 MB)

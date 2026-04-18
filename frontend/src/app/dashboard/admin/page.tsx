@@ -88,8 +88,8 @@ export default function AdminOverviewPage() {
       label: 'Reverted (Need Changes)',
       value: stats.reverted,
       icon: <ReplayIcon fontSize="inherit" />,
-      color: '#1E40AF',
-      bgGradient: 'linear-gradient(135deg, #1E40AF, #2563eb)',
+      color: '#7d0000',
+      bgGradient: 'linear-gradient(135deg, #7d0000, #4a0000)',
     },
     {
       label: 'Drafts',
@@ -188,7 +188,7 @@ export default function AdminOverviewPage() {
         </Typography>
         <Grid container spacing={2.5} sx={{ mb: 5 }}>
           {statCardsData(jnfStats, 'JNF').map((card) => (
-            <Grid item xs={12} sm={6} md={4} lg={4} key={card.label}>
+            <Grid size={{ xs: 12, sm: 6, md: 4, lg: 4 }} key={card.label}>
               <StatCard {...card} loading={loading} />
             </Grid>
           ))}
@@ -200,7 +200,7 @@ export default function AdminOverviewPage() {
         </Typography>
         <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {statCardsData(infStats, 'INF').map((card) => (
-            <Grid item xs={12} sm={6} md={4} lg={4} key={card.label}>
+            <Grid size={{ xs: 12, sm: 6, md: 4, lg: 4 }} key={card.label}>
               <StatCard {...card} loading={loading} />
             </Grid>
           ))}

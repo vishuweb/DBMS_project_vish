@@ -44,7 +44,7 @@ const LOCATION_LABEL: Record<string, string> = {
 };
 
 const DEPT_COLORS: Record<string, string> = {
-  Engineering: '#3b82f6',
+  Engineering: '#8A0303',
   Analytics: '#8b5cf6',
   Product: '#f59e0b',
   'R&D': '#10b981',
@@ -122,14 +122,14 @@ export default function AdminJnfsList() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TrendingUpIcon sx={{ color: '#1E40AF', fontSize: 22 }} />
+              <TrendingUpIcon sx={{ color: '#7d0000', fontSize: 22 }} />
               <Typography variant="h6" fontWeight={700} fontSize={17}>
                 JNFs Directory
               </Typography>
               <Chip
                 label={`${filtered.length} records`}
                 size="small"
-                sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
+                sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
               />
             </Box>
 
@@ -222,7 +222,7 @@ export default function AdminJnfsList() {
 
                         {/* JNF Code */}
                         <TableCell>
-                          <Typography variant="body2" fontWeight={700} color="#1E40AF" fontFamily="monospace" fontSize={13}>
+                          <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
                             {jnf.jnf_code}
                           </Typography>
                         </TableCell>
@@ -292,16 +292,16 @@ export default function AdminJnfsList() {
                                 href={`/dashboard/admin/jnfs/${jnf.id}`}
                                 size="small"
                                 sx={{
-                                  bgcolor: '#eff6ff',
-                                  color: '#1E40AF',
-                                  '&:hover': { bgcolor: '#dbeafe' },
+                                  bgcolor: '#fdf2f2',
+                                  color: '#7d0000',
+                                  '&:hover': { bgcolor: '#f8ecec' },
                                   borderRadius: '8px',
                                 }}
                               >
                                 <VisibilityIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
-                            {jnf.status === 'approved' && (
+                            {jnf.status !== 'draft' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
                                   onClick={() => {

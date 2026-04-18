@@ -30,10 +30,7 @@ import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettin
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 
-// --- Constants & Theme Colors ---
-const MAROON = '#8A0303'; // Deep maroon from the images
-const GOLD = '#E5B869'; // Gold accent
-const SERIF_FONT = '"Georgia", "Playfair Display", serif';
+// Removed hardcoded constants in favor of standard MUI theme variables
 
 
 export default function HomePage() {
@@ -66,7 +63,7 @@ export default function HomePage() {
         position="sticky"
         elevation={0}
         sx={{
-          bgcolor: MAROON,
+          bgcolor: 'primary.main',
           zIndex: 50,
           borderBottom: '1px solid rgba(255,255,255,0.1)',
         }}
@@ -99,7 +96,7 @@ export default function HomePage() {
                 variant="contained"
                 sx={{
                   bgcolor: '#ffffff',
-                  color: MAROON,
+                  color: 'primary.main',
                   borderRadius: '24px',
                   px: 3,
                   py: 0.8,
@@ -155,22 +152,22 @@ export default function HomePage() {
                   maxWidth="lg"
                   sx={{ position: 'relative', zIndex: 1, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
                 >
-                  <Box sx={{ border: `1px solid ${GOLD}`, borderRadius: '24px', px: 2, py: 0.5, mb: 3, backdropFilter: 'blur(4px)', bgcolor: 'rgba(0,0,0,0.3)' }}>
-                    <Typography sx={{ color: GOLD, fontSize: '0.75rem', letterSpacing: '0.1em', fontWeight: 600 }}>
+                  <Box sx={{ border: `1px solid ${'#E5B869'}`, borderRadius: '24px', px: 2, py: 0.5, mb: 3, backdropFilter: 'blur(4px)', bgcolor: 'rgba(0,0,0,0.3)' }}>
+                    <Typography sx={{ color: 'secondary.main', fontSize: '0.75rem', letterSpacing: '0.1em', fontWeight: 600 }}>
                       ● ESTABLISHED 1926 · IIT (ISM) DHANBAD
                     </Typography>
                   </Box>
 
                   <Typography
                     sx={{
-                      fontFamily: SERIF_FONT,
+                      fontFamily: 'h1.fontFamily',
                       fontSize: { xs: '3rem', md: '5rem' },
                       color: '#ffffff',
                       lineHeight: 1.1,
                       mb: 2,
                     }}
                   >
-                    Legacy that <Box component="span" sx={{ color: GOLD, fontStyle: 'italic' }}>inspires</Box> <br /> the future.
+                    Legacy that <Box component="span" sx={{ color: 'secondary.main', fontStyle: 'italic' }}>inspires</Box> <br /> the future.
                   </Typography>
 
                   <Typography sx={{ color: '#e2e8f0', fontSize: '1.1rem', mb: 5, maxWidth: '600px' }}>
@@ -183,7 +180,7 @@ export default function HomePage() {
                     endIcon={<ArrowForwardIcon />}
                     sx={{
                       bgcolor: '#ffffff',
-                      color: MAROON,
+                      color: 'primary.main',
                       borderRadius: '30px',
                       px: 4,
                       py: 1.5,
@@ -204,16 +201,16 @@ export default function HomePage() {
               <Box sx={{ bgcolor: '#ffffff', py: 10 }}>
                 <Container maxWidth="lg">
                   <Grid container justifyContent="center">
-                    <Grid item xs={12} md={10} lg={8}>
-                      <Typography sx={{ color: MAROON, fontWeight: 700, letterSpacing: '0.1em', fontSize: '0.85rem', mb: 1 }}>
+                    <Grid size={{ xs: 12, md: 10, lg: 8 }}>
+                      <Typography sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: '0.1em', fontSize: '0.85rem', mb: 1 }}>
                         WHO WE ARE
                       </Typography>
 
-                      <Typography sx={{ fontFamily: SERIF_FONT, fontSize: { xs: '2.5rem', md: '3.5rem' }, color: '#111', lineHeight: 1.1, mb: 3 }}>
+                      <Typography sx={{ fontFamily: 'h1.fontFamily', fontSize: { xs: '2.5rem', md: '3.5rem' }, color: '#111', lineHeight: 1.1, mb: 3 }}>
                         Bridging brilliance<br />with opportunity
                       </Typography>
 
-                      <Box sx={{ width: 40, height: 3, bgcolor: MAROON, mb: 4 }} />
+                      <Box sx={{ width: 40, height: 3, bgcolor: 'primary.main', mb: 4 }} />
 
                       <Typography sx={{ color: '#555', fontSize: '1.05rem', lineHeight: 1.8, mb: 3 }}>
                         The Career Development Centre (CDC) at IIT (ISM) Dhanbad is a facilitating body conducting
@@ -239,7 +236,7 @@ export default function HomePage() {
               <Box sx={{ bgcolor: '#ffffff', py: 10, overflow: 'hidden' }}>
                 <Container maxWidth="lg">
                   <Stack direction="row" alignItems="center" spacing={3} sx={{ mb: 6 }}>
-                    <Typography sx={{ fontFamily: SERIF_FONT, fontSize: { xs: '2rem', md: '2.5rem' }, fontWeight: 700, color: MAROON, whiteSpace: 'nowrap' }}>
+                    <Typography sx={{ fontFamily: 'h1.fontFamily', fontSize: { xs: '2rem', md: '2.5rem' }, fontWeight: 700, color: 'primary.main', whiteSpace: 'nowrap' }}>
                       Prominent Recruiters
                     </Typography>
                     <Box sx={{ flexGrow: 1, height: '1px', bgcolor: 'rgba(138, 3, 3, 0.3)' }} />
@@ -300,13 +297,13 @@ export default function HomePage() {
               transition={{ duration: 0.3 }}
               style={{ width: '100%', position: 'absolute', inset: 0, zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}
             >
-              <Typography sx={{ fontFamily: SERIF_FONT, color: '#fff', fontSize: '2.5rem', mb: 6 }}>
+              <Typography sx={{ fontFamily: 'h1.fontFamily', color: '#fff', fontSize: '2.5rem', mb: 6 }}>
                 Choose your portal
               </Typography>
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ mb: 6 }}>
                 <PortalCard
-                  icon={<LoginRoundedIcon sx={{ color: MAROON }} />}
+                  icon={<LoginRoundedIcon sx={{ color: 'primary.main' }} />}
                   iconBg="#ffebee"
                   title="Recruiter Login"
                   desc="Access your dashboard & hiring tools"
@@ -372,12 +369,12 @@ function PortalCard({ icon, iconBg, title, desc, onClick }: { icon: React.ReactN
 function StepItem({ number, tag, title, desc, isLast = false }: { number: string, tag: string, title: string, desc: string, isLast?: boolean }) {
   return (
     <Stack direction="row" spacing={3} sx={{ mb: isLast ? 0 : 5, position: 'relative', zIndex: 1 }}>
-      <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, bgcolor: MAROON }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, bgcolor: 'primary.main' }}>
         <Typography sx={{ fontWeight: 600 }}>{number}</Typography>
       </Box>
       <Box sx={{ pt: 1 }}>
         <Box sx={{ display: 'inline-block', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '4px', px: 1, py: 0.2, mb: 1.5, bgcolor: 'rgba(255,255,255,0.05)' }}>
-          <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', color: GOLD }}>{tag}</Typography>
+          <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', color: 'secondary.main' }}>{tag}</Typography>
         </Box>
         <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', mb: 1 }}>{title}</Typography>
         <Typography sx={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>

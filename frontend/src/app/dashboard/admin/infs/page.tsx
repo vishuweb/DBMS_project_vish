@@ -37,7 +37,7 @@ import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
 
 const DEPT_COLORS: Record<string, string> = {
-  Engineering: '#3b82f6',
+  Engineering: '#8A0303',
   Analytics: '#8b5cf6',
   Product: '#f59e0b',
   'R&D': '#10b981',

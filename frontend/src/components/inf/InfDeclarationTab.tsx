@@ -47,7 +47,7 @@ const DECLARATIONS = [
 ];
 
 const SUMMARY_SECTIONS = [
-  { label: 'Internship Profile', icon: <WorkOutlineIcon sx={{ fontSize: 16 }} />, color: '#1E40AF' },
+  { label: 'Internship Profile', icon: <WorkOutlineIcon sx={{ fontSize: 16 }} />, color: '#7d0000' },
   { label: 'Eligibility & Courses', icon: <SchoolIcon sx={{ fontSize: 16 }} />, color: '#7c3aed' },
   { label: 'Stipend Details', icon: <AttachMoneyIcon sx={{ fontSize: 16 }} />, color: '#0891b2' },
   { label: 'Selection Process', icon: <HowToRegIcon sx={{ fontSize: 16 }} />, color: '#16a34a' },
@@ -56,15 +56,15 @@ const SUMMARY_SECTIONS = [
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '8px',
-    '&:hover fieldset': { borderColor: '#3b82f6' },
-    '&.Mui-focused fieldset': { borderColor: '#1E40AF' },
+    '&:hover fieldset': { borderColor: '#8A0303' },
+    '&.Mui-focused fieldset': { borderColor: '#7d0000' },
   },
 };
 
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
-      <Box sx={{ width: 4, height: 20, bgcolor: '#1E40AF', borderRadius: '2px', mt: 0.3 }} />
+      <Box sx={{ width: 4, height: 20, bgcolor: '#7d0000', borderRadius: '2px', mt: 0.3 }} />
       <Box>
         <Typography fontWeight={700} fontSize={15} color="#1e293b">{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
@@ -211,13 +211,13 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
             label="Submission confirmed"
             sx={{ bgcolor: '#dcfce7', color: '#16a34a', fontWeight: 700, px: 1 }}
           />
-          <Chip label="Email notification sent" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, px: 1 }} />
+          <Chip label="Email notification sent" sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, px: 1 }} />
         </Box>
         <Button
           variant="contained" href="/dashboard"
           sx={{
             mt: 4, borderRadius: '12px', px: 4, fontWeight: 700,
-            background: 'linear-gradient(90deg,#1E40AF,#2563eb)',
+            background: 'linear-gradient(90deg,#7d0000,#4a0000)',
             boxShadow: '0 4px 14px rgba(30,64,175,0.3)', textTransform: 'none',
           }}
         >
@@ -280,7 +280,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         {DECLARATIONS.map((d, i) => (
           <Paper key={d.key} elevation={0} sx={{
             border: '1px solid', borderRadius: '12px', px: 2.5, py: 2, mb: 1.5,
-            borderColor: checks[d.key] ? '#1E40AF40' : 'rgba(0,0,0,0.08)',
+            borderColor: checks[d.key] ? '#7d000040' : 'rgba(0,0,0,0.08)',
             bgcolor: checks[d.key] ? '#f0f4ff' : 'transparent',
             transition: 'all 0.2s',
           }}>
@@ -289,14 +289,14 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
                 <Checkbox
                   checked={checks[d.key]}
                   onChange={() => handleCheck(d.key)}
-                  sx={{ '&.Mui-checked': { color: '#1E40AF' }, alignSelf: 'flex-start', mt: 0.3 }}
+                  sx={{ '&.Mui-checked': { color: '#7d0000' }, alignSelf: 'flex-start', mt: 0.3 }}
                 />
               }
               label={
                 <Typography fontSize={13} lineHeight={1.6}
                   color={checks[d.key] ? '#1e293b' : '#64748b'}
                   fontWeight={checks[d.key] ? 500 : 400}>
-                  <Box component="span" sx={{ fontWeight: 700, color: '#1E40AF', mr: 0.5, fontSize: 11 }}>
+                  <Box component="span" sx={{ fontWeight: 700, color: '#7d0000', mr: 0.5, fontSize: 11 }}>
                     {String(i + 1).padStart(2, '0')}
                   </Box>
                   {d.text}
@@ -342,7 +342,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
               value={typedSignature} onChange={e => setTypedSignature(e.target.value)}
               sx={{
                 ...fieldSx,
-                '& .MuiInputBase-input': { fontFamily: 'cursive', fontSize: 18, color: '#1E40AF', letterSpacing: 1 },
+                '& .MuiInputBase-input': { fontFamily: 'cursive', fontSize: 18, color: '#7d0000', letterSpacing: 1 },
               }}
               helperText="Your typed name acts as your digital signature"
             />
@@ -352,7 +352,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         {typedSignature && (
           <Box sx={{ mt: 2, p: 2, bgcolor: '#fff', borderRadius: '10px', border: '1px solid #e0e7ff', textAlign: 'center' }}>
             <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>Digital Signature Preview</Typography>
-            <Typography sx={{ fontFamily: 'cursive', fontSize: 22, color: '#1E40AF', letterSpacing: 1 }}>
+            <Typography sx={{ fontFamily: 'cursive', fontSize: 22, color: '#7d0000', letterSpacing: 1 }}>
               {typedSignature}
             </Typography>
             <Divider sx={{ mt: 1 }} />
@@ -366,9 +366,9 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
       {/* Policy */}
       <Alert severity="info" icon={<GavelIcon />} sx={{ borderRadius: '10px', mb: 3, fontSize: 13 }}>
         By submitting this form you agree to our{' '}
-        <Box component="a" href="#" sx={{ color: '#1E40AF', fontWeight: 700, cursor: 'pointer' }}>Recruiter Policy</Box>
+        <Box component="a" href="#" sx={{ color: '#7d0000', fontWeight: 700, cursor: 'pointer' }}>Recruiter Policy</Box>
         {' '}and the{' '}
-        <Box component="a" href="#" sx={{ color: '#1E40AF', fontWeight: 700, cursor: 'pointer' }}>AIPC Guidelines</Box>.
+        <Box component="a" href="#" sx={{ color: '#7d0000', fontWeight: 700, cursor: 'pointer' }}>AIPC Guidelines</Box>.
         Data shared with NIRF/RTI agencies will be anonymized and aggregated.
       </Alert>
 

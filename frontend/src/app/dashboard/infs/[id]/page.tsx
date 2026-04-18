@@ -30,7 +30,7 @@ function SectionCard({ title, icon, children }: { title: string; icon: React.Rea
   return (
     <Paper elevation={0} sx={{ borderRadius: '16px', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', mb: 3 }}>
       <Box sx={{ px: 3, py: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: '1px solid rgba(0,0,0,0.05)', bgcolor: '#fafbff' }}>
-        <Box sx={{ color: '#1E40AF' }}>{icon}</Box>
+        <Box sx={{ color: '#7d0000' }}>{icon}</Box>
         <Typography variant="subtitle1" fontWeight={700} fontSize={15}>{title}</Typography>
       </Box>
       <Box sx={{ p: 3 }}>{children}</Box>
@@ -114,7 +114,7 @@ export default function InfDetailPage({ params }: { params: any }) {
                 {inf.inf_code} &nbsp;·&nbsp; {inf.department_function} &nbsp;·&nbsp; Cycle: {inf.recruitment_cycle}
               </Typography>
             </Box>
-            <Box sx={{ px: 3, py: 1.5, borderRadius: '12px', background: 'linear-gradient(135deg, #0f172a, #1e3a5f)', color: '#fff', textAlign: 'center' }}>
+            <Box sx={{ px: 3, py: 1.5, borderRadius: '12px', background: 'linear-gradient(135deg, #1f0101, #4a0000)', color: '#fff', textAlign: 'center' }}>
               <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block', fontSize: 10, letterSpacing: 1 }}>
                 SUBMITTED
               </Typography>
@@ -153,7 +153,7 @@ export default function InfDetailPage({ params }: { params: any }) {
                   <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11, mb: 1, display: 'block' }}>Skills Required</Typography>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8 }}>
                     {inf.skills_required.split(',').map((s: string) => (
-                      <Chip key={s.trim()} label={s.trim()} size="small" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 500, fontSize: 12, borderRadius: '6px' }} />
+                      <Chip key={s.trim()} label={s.trim()} size="small" sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 500, fontSize: 12, borderRadius: '6px' }} />
                     ))}
                   </Box>
                 </Box>
@@ -181,7 +181,7 @@ export default function InfDetailPage({ params }: { params: any }) {
               {inf.allowed_programs?.map((ap: any) => (
                 ap.stipend_detail && ap.stipend_detail.monthly_stipend && (
                   <Box key={ap.id} sx={{ mb: 1.5, p: 1.5, borderRadius: '10px', border: '1px solid #e0e7ff', bgcolor: '#fafbff' }}>
-                    <Typography variant="body2" fontWeight={700} color="#1E40AF" mb={1}>{ap.program_department_map?.display_name || `Program #${ap.id}`}</Typography>
+                    <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1}>{ap.program_department_map?.display_name || `Program #${ap.id}`}</Typography>
                     <Box sx={{ display: 'flex', gap: 2 }}>
                       <Box>
                         <Typography variant="caption" color="text.secondary">Monthly Stipend</Typography>
@@ -225,7 +225,7 @@ export default function InfDetailPage({ params }: { params: any }) {
             <SectionCard title="Selection Process" icon={<AssignmentTurnedInIcon />}>
               {(inf.selection_rounds || []).map((round: any, idx: number) => (
                 <Box key={round.id} sx={{ display: 'flex', gap: 2, mb: idx < (inf.selection_rounds.length - 1) ? 2 : 0, pb: idx < (inf.selection_rounds.length - 1) ? 2 : 0, borderBottom: idx < (inf.selection_rounds.length - 1) ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
-                  <Box sx={{ width: 36, height: 36, borderRadius: '10px', background: 'linear-gradient(135deg, #1E40AF, #2563eb)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
+                  <Box sx={{ width: 36, height: 36, borderRadius: '10px', background: 'linear-gradient(135deg, #7d0000, #4a0000)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
                     {round.round_order}
                   </Box>
                   <Box sx={{ flex: 1 }}>
@@ -244,7 +244,7 @@ export default function InfDetailPage({ params }: { params: any }) {
             {/* Company Info */}
             <SectionCard title="Company" icon={<BusinessIcon />}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                <Avatar sx={{ bgcolor: '#1E40AF', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
+                <Avatar sx={{ bgcolor: '#7d0000', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
                   {(inf.company?.company_name || 'C').charAt(0)}
                 </Avatar>
                 <Box>
@@ -255,7 +255,7 @@ export default function InfDetailPage({ params }: { params: any }) {
               <InfoRow label="City" value={inf.company?.city} />
               <InfoRow label="Country" value={inf.company?.country} />
               {inf.company?.website && (
-                <InfoRow label="Website" value={<a href={inf.company.website} target="_blank" rel="noreferrer" style={{ color: '#1E40AF' }}>{inf.company.website.replace('https://', '')}</a>} />
+                <InfoRow label="Website" value={<a href={inf.company.website} target="_blank" rel="noreferrer" style={{ color: '#7d0000' }}>{inf.company.website.replace('https://', '')}</a>} />
               )}
             </SectionCard>
 
@@ -294,7 +294,7 @@ export default function InfDetailPage({ params }: { params: any }) {
                 {(inf.approval_history || []).map((event: any, idx: number) => (
                   <Box key={idx} sx={{ display: 'flex', gap: 1.5, mb: idx < (inf.approval_history.length - 1) ? 2.5 : 0, position: 'relative' }}>
                     {idx < (inf.approval_history.length - 1) && <Box sx={{ position: 'absolute', left: 11, top: 24, bottom: -14, width: 2, bgcolor: 'rgba(0,0,0,0.08)' }} />}
-                    <Box sx={{ width: 24, height: 24, borderRadius: '50%', bgcolor: (event.new_status || event.action) === 'approved' ? '#dcfce7' : (event.new_status || event.action) === 'rejected' ? '#fee2e2' : '#dbeafe', border: `2px solid ${(event.new_status || event.action) === 'approved' ? '#16a34a' : (event.new_status || event.action) === 'rejected' ? '#dc2626' : '#1d4ed8'}`, flexShrink: 0, zIndex: 1 }} />
+                    <Box sx={{ width: 24, height: 24, borderRadius: '50%', bgcolor: (event.new_status || event.action) === 'approved' ? '#dcfce7' : (event.new_status || event.action) === 'rejected' ? '#fee2e2' : '#f8ecec', border: `2px solid ${(event.new_status || event.action) === 'approved' ? '#16a34a' : (event.new_status || event.action) === 'rejected' ? '#dc2626' : '#1d4ed8'}`, flexShrink: 0, zIndex: 1 }} />
                     <Box>
                       <Typography variant="body2" fontWeight={600} fontSize={13} sx={{ textTransform: 'capitalize' }}>{(event.new_status || event.action || '').replace('_', ' ')}</Typography>
                       <Typography variant="caption" color="text.secondary" display="block">

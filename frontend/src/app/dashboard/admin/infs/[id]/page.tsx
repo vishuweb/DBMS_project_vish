@@ -160,7 +160,7 @@ export default function AdminInfDetail() {
               variant="contained"
               startIcon={<ReplayIcon />}
               onClick={() => handleOpenDialog('reverted')}
-              sx={{ bgcolor: '#1E40AF', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
+              sx={{ bgcolor: '#7d0000', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
             >
               Request Changes
             </Button>
@@ -177,7 +177,7 @@ export default function AdminInfDetail() {
 
         {/* Form Details Readonly Display */}
         <Grid container spacing={3}>
-          <Grid item xs={12} md={8}>
+          <Grid size={{ xs: 12, md: 8 }}>
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Internship Description
@@ -192,19 +192,19 @@ export default function AdminInfDetail() {
                 Location & Requirements
               </Typography>
               <Grid container spacing={2}>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Location Type</Typography>
                   <Typography variant="body1">{inf.location_type}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Location Text</Typography>
                   <Typography variant="body1">{inf.location_text}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Vacancies / Recruits</Typography>
                   <Typography variant="body1">{inf.min_recruits} - {inf.max_recruits}</Typography>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="caption" color="text.secondary" display="block">Internship Type</Typography>
                   <Typography variant="body1">
                     {inf.internship_type} ({inf.duration_weeks} weeks)
@@ -214,7 +214,7 @@ export default function AdminInfDetail() {
             </Paper>
           </Grid>
           
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Prior Admin Notes

@@ -12,7 +12,7 @@ const STATUS_MAP: Record<string, { label: string; color: 'default' | 'primary' |
   submitted: {
     label: 'Submitted',
     color: 'primary',
-    bg: '#dbeafe',
+    bg: '#f8ecec',
     text: '#1d4ed8',
   },
   under_review: {

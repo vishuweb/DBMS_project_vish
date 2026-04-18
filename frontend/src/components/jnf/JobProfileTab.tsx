@@ -24,8 +24,8 @@ const DOMAINS = ['Core Engineering','IT / Software','Analytics / Data Science','
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '10px',
-    '&:hover fieldset': { borderColor: '#3b82f6' },
-    '&.Mui-focused fieldset': { borderColor: '#1E40AF' },
+    '&:hover fieldset': { borderColor: '#8A0303' },
+    '&.Mui-focused fieldset': { borderColor: '#7d0000' },
   },
 };
 
@@ -144,7 +144,7 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
             <ToggleButton key={m} value={m} sx={{
               borderRadius: '10px !important', border: '1px solid #e2e8f0 !important',
               px: 3, py: 1, fontSize: 13, fontWeight: 600, textTransform: 'none',
-              '&.Mui-selected': { bgcolor: '#1E40AF !important', color: '#fff !important', borderColor: '#1E40AF !important' },
+              '&.Mui-selected': { bgcolor: '#7d0000 !important', color: '#fff !important', borderColor: '#7d0000 !important' },
             }}>
               {m}
             </ToggleButton>
@@ -164,7 +164,7 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
             sx={{ flex: 1, ...fieldSx }}
           />
           <Button variant="contained" onClick={addSkill} startIcon={<AddIcon />}
-            sx={{ borderRadius: '10px', bgcolor: '#1E40AF', textTransform: 'none', px: 2, whiteSpace: 'nowrap' }}>
+            sx={{ borderRadius: '10px', bgcolor: '#7d0000', textTransform: 'none', px: 2, whiteSpace: 'nowrap' }}>
             Add
           </Button>
         </Box>
@@ -172,8 +172,8 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
           {skills.map(s => (
             <Chip key={s} label={s} onDelete={() => removeSkill(s)}
               deleteIcon={<CloseIcon sx={{ fontSize: 14 }} />}
-              sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, borderRadius: '8px',
-                '& .MuiChip-deleteIcon': { color: '#3b82f6' } }} />
+              sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, borderRadius: '8px',
+                '& .MuiChip-deleteIcon': { color: '#8A0303' } }} />
           ))}
           {skills.length === 0 && (
             <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
@@ -232,7 +232,7 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
 function SectionHeader({ title }: { title: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-      <Box sx={{ width: 4, height: 20, bgcolor: '#1E40AF', borderRadius: '2px' }} />
+      <Box sx={{ width: 4, height: 20, bgcolor: '#7d0000', borderRadius: '2px' }} />
       <Typography fontWeight={700} fontSize={15} color="#1e293b">{title}</Typography>
       <Divider sx={{ flex: 1 }} />
     </Box>
@@ -251,7 +251,7 @@ function NavButtons({ onNext, onBack, isFirst, isLast }: { onNext?: () => void; 
       {!isLast && (
         <Button onClick={onNext} variant="contained" endIcon={<ArrowForwardIcon />}
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
-            background: 'linear-gradient(90deg,#1E40AF,#2563eb)',
+            background: 'linear-gradient(90deg,#7d0000,#4a0000)',
             boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
           Save & Continue
         </Button>

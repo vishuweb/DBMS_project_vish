@@ -29,7 +29,7 @@ const LOCATION_LABEL: Record<string, string> = {
 };
 
 const DEPT_COLORS: Record<string, string> = {
-  'Core Engineering': '#3b82f6',
+  'Core Engineering': '#8A0303',
   'IT / Software': '#8b5cf6',
   'Analytics / Data Science': '#f59e0b',
   Consulting: '#10b981',
@@ -100,7 +100,7 @@ export default function InfsPage() {
             href="/dashboard/infs/new"
             variant="contained"
             startIcon={<AddIcon />}
-            sx={{ background: 'linear-gradient(90deg, #1E40AF, #2563eb)', borderRadius: '12px', px: 3, fontWeight: 700 }}
+            sx={{ background: 'linear-gradient(90deg, #7d0000, #4a0000)', borderRadius: '12px', px: 3, fontWeight: 700 }}
           >
             New INF
           </Button>
@@ -115,12 +115,12 @@ export default function InfsPage() {
             borderBottom: '1px solid rgba(0,0,0,0.05)', bgcolor: '#fff',
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <AssignmentIcon sx={{ color: '#1E40AF', fontSize: 22 }} />
+              <AssignmentIcon sx={{ color: '#7d0000', fontSize: 22 }} />
               <Typography variant="h6" fontWeight={700} fontSize={17}>All Internships</Typography>
               <Chip
                 label={`${filtered.length} records`}
                 size="small"
-                sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
+                sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, fontSize: 11, height: 22, ml: 0.5 }}
               />
             </Box>
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
@@ -192,7 +192,7 @@ export default function InfsPage() {
                           <Button
                             component={Link} href="/dashboard/infs/new"
                             variant="contained" startIcon={<AddIcon />}
-                            sx={{ mt: 2, background: 'linear-gradient(90deg,#1E40AF,#2563eb)', borderRadius: '10px' }}
+                            sx={{ mt: 2, background: 'linear-gradient(90deg,#7d0000,#4a0000)', borderRadius: '10px' }}
                           >
                             Submit New INF
                           </Button>
@@ -206,7 +206,7 @@ export default function InfsPage() {
                       >
                         {/* INF Code */}
                         <TableCell>
-                          <Typography variant="body2" fontWeight={700} color="#1E40AF" fontFamily="monospace" fontSize={13}>
+                          <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
                             {inf.inf_code}
                           </Typography>
                           <Chip label={inf.internship_type || 'Summer'} size="small" sx={{ height: 16, fontSize: 9, mt: 0.5 }} />
@@ -271,7 +271,7 @@ export default function InfsPage() {
                                 component={Link}
                                 href={`/dashboard/infs/${inf.id}`}
                                 size="small"
-                                sx={{ bgcolor: '#eff6ff', color: '#1E40AF', '&:hover': { bgcolor: '#dbeafe' }, borderRadius: '8px' }}
+                                sx={{ bgcolor: '#fdf2f2', color: '#7d0000', '&:hover': { bgcolor: '#f8ecec' }, borderRadius: '8px' }}
                               >
                                 <VisibilityIcon fontSize="small" />
                               </IconButton>

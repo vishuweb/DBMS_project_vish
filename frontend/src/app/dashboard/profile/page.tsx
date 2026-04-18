@@ -25,7 +25,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
   if (!value) return null;
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, py: 1.2, borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-      <Box sx={{ color: '#1E40AF', mt: 0.2 }}>{icon}</Box>
+      <Box sx={{ color: 'primary.main', mt: 0.2 }}>{icon}</Box>
       <Box>
         <Typography variant="caption" color="text.secondary" fontSize={11} textTransform="uppercase" letterSpacing={0.6}>{label}</Typography>
         <Typography variant="body2" fontWeight={500} fontSize={14}>{value}</Typography>
@@ -95,7 +95,7 @@ export default function ProfilePage() {
                 {/* Header gradient */}
                 <Box
                   sx={{
-                    background: 'linear-gradient(135deg, #0f172a, #1e3a5f)',
+                    background: 'linear-gradient(135deg, #580000 0%, #2d0000 100%)',
                     px: 4,
                     py: 4,
                     display: 'flex',
@@ -107,7 +107,7 @@ export default function ProfilePage() {
                     sx={{
                       width: 64,
                       height: 64,
-                      bgcolor: '#1E40AF',
+                      bgcolor: 'primary.main',
                       fontSize: 28,
                       fontWeight: 800,
                       border: '3px solid rgba(255,255,255,0.2)',
@@ -197,7 +197,7 @@ export default function ProfilePage() {
                       <Chip
                         label={c.contact_type.replace(/_/g, ' ')}
                         size="small"
-                        sx={{ mt: 0.5, bgcolor: '#eff6ff', color: '#1E40AF', fontSize: 10, height: 18, fontWeight: 600, textTransform: 'capitalize' }}
+                        sx={{ mt: 0.5, bgcolor: '#fdf2f2', color: 'primary.main', fontSize: 10, height: 18, fontWeight: 600, textTransform: 'capitalize' }}
                       />
                     </Box>
                   ))}
@@ -210,10 +210,10 @@ export default function ProfilePage() {
                   borderRadius: '20px',
                   border: '1px solid rgba(0,0,0,0.06)',
                   p: 3,
-                  background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
+                  background: 'linear-gradient(135deg, #fdf2f2, #fae3e3)',
                 }}
               >
-                <BusinessIcon sx={{ color: '#1E40AF', fontSize: 32, mb: 1.5 }} />
+                <BusinessIcon sx={{ color: 'primary.main', fontSize: 32, mb: 1.5 }} />
                 <Typography variant="subtitle2" fontWeight={700} mb={1}>Need to update your profile?</Typography>
                 <Typography variant="body2" color="text.secondary" fontSize={13}>
                   Contact the IIT (ISM) Placement Cell to update your company details.

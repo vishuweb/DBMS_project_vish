@@ -31,7 +31,7 @@ const initialForm: FormState = {
   password_confirmation: '',
 };
 
-const ismRed = '#7d0000';
+
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -218,7 +218,7 @@ export default function ForgotPasswordPage() {
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Box
         sx={{
-          bgcolor: ismRed,
+          bgcolor: 'primary.main',
           color: 'white',
           px: { xs: 2, md: 6 },
           py: 2,
@@ -261,7 +261,7 @@ export default function ForgotPasswordPage() {
             variant="contained"
             sx={{
               bgcolor: 'white',
-              color: ismRed,
+              color: 'primary.main',
               '&:hover': { bgcolor: '#f0f0f0' },
               borderRadius: 5,
               textTransform: 'none',
@@ -278,7 +278,7 @@ export default function ForgotPasswordPage() {
         <Box
           sx={{
             width: { xs: '100%', md: '50%' },
-            bgcolor: ismRed,
+            bgcolor: 'primary.main',
             color: 'white',
             p: { xs: 4, md: 8, lg: 12 },
             display: { xs: 'none', md: 'block' },
@@ -318,7 +318,7 @@ export default function ForgotPasswordPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    bgcolor: ismRed,
+                    bgcolor: 'primary.main',
                     flexShrink: 0,
                     mr: 3,
                   }}
@@ -417,7 +417,7 @@ export default function ForgotPasswordPage() {
                     py: 1.8,
                     borderRadius: 10,
                     fontWeight: 600,
-                    bgcolor: ismRed,
+                    bgcolor: 'primary.main',
                     textTransform: 'none',
                     fontSize: '1rem',
                     '&:hover': { bgcolor: '#5a0000' },
@@ -454,7 +454,7 @@ export default function ForgotPasswordPage() {
                     py: 1.8,
                     borderRadius: 10,
                     fontWeight: 600,
-                    bgcolor: ismRed,
+                    bgcolor: 'primary.main',
                     textTransform: 'none',
                     fontSize: '1rem',
                     '&:hover': { bgcolor: '#5a0000' },
@@ -507,7 +507,7 @@ export default function ForgotPasswordPage() {
                     py: 1.8,
                     borderRadius: 10,
                     fontWeight: 600,
-                    bgcolor: ismRed,
+                    bgcolor: 'primary.main',
                     textTransform: 'none',
                     fontSize: '1rem',
                     '&:hover': { bgcolor: '#5a0000' },

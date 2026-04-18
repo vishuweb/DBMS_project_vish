@@ -288,7 +288,7 @@ function FormSection({ title, children }: { title: string; children: React.React
         fontWeight={700}
         sx={{
           mb: 3,
-          color: '#1E40AF',
+          color: '#7d0000',
           fontSize: 14,
           textTransform: 'uppercase',
           letterSpacing: 0.8,
@@ -420,7 +420,7 @@ export default function AlumniPage() {
     onBlur: handleBlur(field),
     error: touched[field] && !!errors[field],
     helperText: touched[field] ? errors[field] : undefined,
-    inputProps: { 'aria-required': 'true', 'aria-describedby': `${field}-error` },
+    inputProps: { 'aria-required': true, 'aria-describedby': `${field}-error` },
     id: field,
   });
 
@@ -453,7 +453,7 @@ export default function AlumniPage() {
               href="/"
               variant="contained"
               sx={{
-                background: 'linear-gradient(90deg, #1E40AF, #2563eb)',
+                background: 'linear-gradient(90deg, #7d0000, #4a0000)',
                 borderRadius: '12px',
                 px: 4,
                 py: 1.3,
@@ -473,7 +473,7 @@ export default function AlumniPage() {
       {/* Header */}
       <Box
         sx={{
-          background: 'linear-gradient(135deg, #1E40AF 0%, #1d4ed8 60%, #2563eb 100%)',
+          background: 'linear-gradient(135deg, #7d0000 0%, #1d4ed8 60%, #4a0000 100%)',
           color: '#fff',
           py: { xs: 4, md: 6 },
           px: 2,
@@ -540,7 +540,7 @@ export default function AlumniPage() {
             mb: 3,
             borderRadius: '16px',
             border: '1px solid rgba(30,64,175,0.12)',
-            background: 'linear-gradient(135deg, #eff6ff 0%, #fff 100%)',
+            background: 'linear-gradient(135deg, #fdf2f2 0%, #fff 100%)',
           }}
         >
           <Typography variant="body1" sx={{ mb: 1, color: 'text.primary', lineHeight: 1.8 }}>
@@ -549,14 +549,14 @@ export default function AlumniPage() {
           </Typography>
           <Typography variant="body2" sx={{ mb: 1, color: 'text.secondary' }}>
             For more details about the programme, visit the{' '}
-            <MuiLink href="#" underline="always" sx={{ color: '#1E40AF' }}>
+            <MuiLink href="#" underline="always" sx={{ color: '#7d0000' }}>
               Alumni portal
             </MuiLink>
             .
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             For trouble filling this form, contact:{' '}
-            <MuiLink href="mailto:cdc@iitism.ac.in" underline="always" sx={{ color: '#1E40AF' }}>
+            <MuiLink href="mailto:cdc@iitism.ac.in" underline="always" sx={{ color: '#7d0000' }}>
               cdc@iitism.ac.in
             </MuiLink>
           </Typography>
@@ -659,7 +659,7 @@ export default function AlumniPage() {
                 label="Programme *"
                 onChange={(e) => handleChange('programme')(e as React.ChangeEvent<HTMLInputElement>)}
                 onBlur={handleBlur('programme')}
-                inputProps={{ 'aria-required': 'true', 'aria-describedby': 'programme-error' }}
+                inputProps={{ 'aria-required': true, 'aria-describedby': 'programme-error' }}
               >
                 {PROGRAMMES.map((p) => (
                   <MenuItem key={p} value={p}>{p}</MenuItem>
@@ -697,7 +697,7 @@ export default function AlumniPage() {
                 label="Department *"
                 onChange={(e) => handleChange('department')(e as React.ChangeEvent<HTMLInputElement>)}
                 onBlur={handleBlur('department')}
-                inputProps={{ 'aria-required': 'true', 'aria-describedby': 'department-error' }}
+                inputProps={{ 'aria-required': true, 'aria-describedby': 'department-error' }}
               >
                 {DEPARTMENTS.map((d) => (
                   <MenuItem key={d} value={d}>{d}</MenuItem>
@@ -735,7 +735,7 @@ export default function AlumniPage() {
                 label="Branch / Specialisation *"
                 onChange={(e) => handleChange('branch')(e as React.ChangeEvent<HTMLInputElement>)}
                 onBlur={handleBlur('branch')}
-                inputProps={{ 'aria-required': 'true', 'aria-describedby': 'branch-error' }}
+                inputProps={{ 'aria-required': true, 'aria-describedby': 'branch-error' }}
                 MenuProps={{ PaperProps: { style: { maxHeight: 340 } } }}
               >
                 {BRANCHES.map((b) => (
@@ -864,7 +864,7 @@ export default function AlumniPage() {
               sx={{
                 background: submitting
                   ? undefined
-                  : 'linear-gradient(90deg, #1E40AF, #2563eb)',
+                  : 'linear-gradient(90deg, #7d0000, #4a0000)',
                 borderRadius: '12px',
                 px: 5,
                 py: 1.2,

@@ -78,7 +78,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           '& .MuiDrawer-paper': {
             width: SIDEBAR_WIDTH,
             boxSizing: 'border-box',
-            background: 'linear-gradient(180deg, #0f172a 0%, #1e3a5f 100%)',
+            background: 'linear-gradient(180deg, #1f0101 0%, #4a0000 100%)',
             color: '#fff',
             border: 'none',
             overflowX: 'hidden',
@@ -126,7 +126,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             sx={{
               width: 36,
               height: 36,
-              bgcolor: '#1E40AF',
+              bgcolor: 'primary.main',
               fontSize: 14,
               fontWeight: 700,
             }}
@@ -169,16 +169,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                             py: 1,
                             color: isActive ? '#fff' : 'rgba(255,255,255,0.55)',
                             background: isActive
-                              ? 'linear-gradient(90deg, #1E40AF, #2563eb)'
+                              ? 'linear-gradient(90deg, #580000, #a63333)'
                               : 'transparent',
                             '&:hover': {
                               background: isActive
-                                ? 'linear-gradient(90deg, #1E40AF, #2563eb)'
+                                ? 'linear-gradient(90deg, #580000, #a63333)'
                                 : 'rgba(255,255,255,0.06)',
                               color: '#fff',
                             },
                             '&.Mui-selected': {
-                              background: 'linear-gradient(90deg, #1E40AF, #2563eb)',
+                              background: 'linear-gradient(90deg, #580000, #a63333)',
                             },
                             transition: 'all 0.2s ease',
                           }}
@@ -212,16 +212,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     py: 1,
                     color: isActive ? '#fff' : 'rgba(255,255,255,0.55)',
                     background: isActive
-                      ? 'linear-gradient(90deg, #1E40AF, #2563eb)'
+                      ? 'linear-gradient(90deg, #580000, #a63333)'
                       : 'transparent',
                     '&:hover': {
                       background: isActive
-                        ? 'linear-gradient(90deg, #1E40AF, #2563eb)'
+                        ? 'linear-gradient(90deg, #580000, #a63333)'
                         : 'rgba(255,255,255,0.06)',
                       color: '#fff',
                     },
                     '&.Mui-selected': {
-                      background: 'linear-gradient(90deg, #1E40AF, #2563eb)',
+                      background: 'linear-gradient(90deg, #580000, #a63333)',
                     },
                     transition: 'all 0.2s ease',
                   }}
