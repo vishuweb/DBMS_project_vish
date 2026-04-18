@@ -14,6 +14,7 @@ import {
   Typography,
   TextField,
   IconButton,
+  InputAdornment,
   Card,
   Grid,
   Divider,
@@ -29,14 +30,49 @@ import AppRegistrationRoundedIcon from '@mui/icons-material/AppRegistrationRound
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { Visibility, VisibilityOff } from '@mui/icons-material';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import api from '@/lib/api';
 
 // Removed hardcoded constants in favor of standard MUI theme variables
 
 
 export default function HomePage() {
-  const [view, setView] = useState<'landing' | 'portal-select' | 'recruiter-login'>('landing');
+  const [view, setView] = useState<'landing' | 'portal-select' | 'recruiter-login' | 'admin-login'>('landing');
   const recruiterImages = Array.from({ length: 16 }, (_, i) => `/companyLogos/i${i + 1}.jpeg`);
   const router = useRouter();
+
+  // ── Admin Login State ─────────────────────────────────────────────────────
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminShowPw, setAdminShowPw] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState('');
+
+  const handleAdminLogin = async () => {
+    setAdminError('');
+    if (!adminEmail.trim() || !adminPassword.trim()) {
+      setAdminError('Please enter your email and password.');
+      return;
+    }
+    setAdminLoading(true);
+    try {
+      const res = await api.post('/auth/login', { email: adminEmail, password: adminPassword });
+      const user = res.data.user;
+      if (!user || user.role !== 'admin') {
+        setAdminError('Access denied. This portal is for administrators only.');
+        setAdminLoading(false);
+        return;
+      }
+      localStorage.setItem('user', JSON.stringify(user));
+      router.push('/dashboard/admin');
+    } catch (err: any) {
+      setAdminError(err.response?.data?.message || 'Invalid credentials. Please try again.');
+      setAdminLoading(false);
+    }
+  };
   return (
     <Box sx={{ bgcolor: '#ffffff', minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
 
@@ -327,7 +363,7 @@ export default function HomePage() {
                   iconBg="#fff3e0"
                   title="Admin"
                   desc="Manage platform & users"
-                  onClick={() => { }}
+                  onClick={() => setView('admin-login')}
                 />
                 <PortalCard
                   icon={<SchoolOutlinedIcon sx={{ color: '#2e7d32' }} />}
@@ -345,6 +381,170 @@ export default function HomePage() {
               >
                 Back to homepage
               </Button>
+            </motion.div>
+          )}
+
+
+
+          {/* VIEW 3: ADMIN LOGIN */}
+          {view === 'admin-login' && (
+            <motion.div
+              key="admin-login"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              style={{ width: '100%', position: 'absolute', inset: 0, zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(10px)' }}
+            >
+              {/* Admin Login Card */}
+              <Box
+                sx={{
+                  width: '100%',
+                  maxWidth: 420,
+                  mx: 'auto',
+                  px: 2,
+                }}
+              >
+                {/* Header */}
+                <Box sx={{ textAlign: 'center', mb: 4 }}>
+                  <Box sx={{
+                    width: 64, height: 64, borderRadius: '18px',
+                    background: 'linear-gradient(135deg, #7d0000, #4a0000)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    mx: 'auto', mb: 2,
+                    boxShadow: '0 8px 24px rgba(125,0,0,0.4)',
+                  }}>
+                    <LockOutlinedIcon sx={{ color: '#F4B400', fontSize: 30 }} />
+                  </Box>
+                  <Typography sx={{ fontFamily: 'serif', fontSize: '2rem', fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>
+                    Admin Portal
+                  </Typography>
+                  <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.9rem', mt: 0.5 }}>
+                    IIT (ISM) Dhanbad · CDC
+                  </Typography>
+                </Box>
+
+                {/* Form Card */}
+                <Box sx={{
+                  bgcolor: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '20px',
+                  p: 4,
+                  backdropFilter: 'blur(8px)',
+                }}>
+                  <Stack spacing={2.5}>
+                    {adminError && (
+                      <Alert
+                        severity="error"
+                        sx={{ borderRadius: '10px', fontSize: '0.85rem' }}
+                        onClose={() => setAdminError('')}
+                      >
+                        {adminError}
+                      </Alert>
+                    )}
+
+                    {/* Email Field */}
+                    <Box>
+                      <Typography sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.82rem', fontWeight: 600, mb: 0.8, letterSpacing: 0.3 }}>
+                        ADMIN EMAIL
+                      </Typography>
+                      <TextField
+                        fullWidth
+                        placeholder="admin@iitism.ac.in"
+                        value={adminEmail}
+                        onChange={e => { setAdminEmail(e.target.value); setAdminError(''); }}
+                        onKeyDown={e => e.key === 'Enter' && handleAdminLogin()}
+                        size="medium"
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '12px',
+                            bgcolor: 'rgba(255,255,255,0.08)',
+                            color: '#fff',
+                            '& fieldset': { borderColor: 'rgba(255,255,255,0.15)' },
+                            '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
+                            '&.Mui-focused fieldset': { borderColor: '#F4B400' },
+                          },
+                          '& input': { color: '#fff' },
+                          '& input::placeholder': { color: 'rgba(255,255,255,0.35)', opacity: 1 },
+                        }}
+                      />
+                    </Box>
+
+                    {/* Password Field */}
+                    <Box>
+                      <Typography sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.82rem', fontWeight: 600, mb: 0.8, letterSpacing: 0.3 }}>
+                        PASSWORD
+                      </Typography>
+                      <TextField
+                        fullWidth
+                        placeholder="••••••••"
+                        type={adminShowPw ? 'text' : 'password'}
+                        value={adminPassword}
+                        onChange={e => { setAdminPassword(e.target.value); setAdminError(''); }}
+                        onKeyDown={e => e.key === 'Enter' && handleAdminLogin()}
+                        size="medium"
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                onClick={() => setAdminShowPw(p => !p)}
+                                edge="end" size="small"
+                                sx={{ color: 'rgba(255,255,255,0.5)', '&:hover': { color: '#fff' } }}
+                              >
+                                {adminShowPw ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '12px',
+                            bgcolor: 'rgba(255,255,255,0.08)',
+                            color: '#fff',
+                            '& fieldset': { borderColor: 'rgba(255,255,255,0.15)' },
+                            '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
+                            '&.Mui-focused fieldset': { borderColor: '#F4B400' },
+                          },
+                          '& input': { color: '#fff' },
+                          '& input::placeholder': { color: 'rgba(255,255,255,0.35)', opacity: 1 },
+                        }}
+                      />
+                    </Box>
+
+                    {/* Login Button */}
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      onClick={handleAdminLogin}
+                      disabled={adminLoading}
+                      sx={{
+                        py: 1.5,
+                        borderRadius: '12px',
+                        fontWeight: 700,
+                        fontSize: '1rem',
+                        textTransform: 'none',
+                        background: 'linear-gradient(90deg, #7d0000, #8A0303)',
+                        boxShadow: '0 4px 20px rgba(125,0,0,0.45)',
+                        '&:hover': { background: 'linear-gradient(90deg, #5a0000, #7d0000)' },
+                        '&.Mui-disabled': { bgcolor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.3)' },
+                      }}
+                    >
+                      {adminLoading
+                        ? <CircularProgress size={22} sx={{ color: 'rgba(255,255,255,0.7)' }} />
+                        : 'Sign in to Admin Portal'}
+                    </Button>
+                  </Stack>
+                </Box>
+
+                {/* Back button */}
+                <Button
+                  onClick={() => { setView('portal-select'); setAdminError(''); setAdminEmail(''); setAdminPassword(''); }}
+                  startIcon={<ArrowBackIcon fontSize="small" />}
+                  sx={{ mt: 3, color: 'rgba(255,255,255,0.6)', textTransform: 'none', mx: 'auto', display: 'flex', '&:hover': { color: '#fff', bgcolor: 'transparent' } }}
+                >
+                  Back to portal selection
+                </Button>
+              </Box>
             </motion.div>
           )}
 

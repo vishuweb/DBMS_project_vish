@@ -44,6 +44,7 @@ Route::prefix('admin')->group(function () {
 
 Route::prefix('dashboard')->group(function () {
     Route::get('/jnfs', [DashboardController::class, 'jnfs']);
+    Route::get('/infs', [DashboardController::class, 'infs']);
     Route::get('/stats', [DashboardController::class, 'stats']);
 });
 

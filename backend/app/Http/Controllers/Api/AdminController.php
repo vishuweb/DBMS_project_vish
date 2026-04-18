@@ -20,29 +20,31 @@ class AdminController extends Controller
     public function stats(): JsonResponse
     {
         $jnfQuery = Jnf::query();
-        $infQuery = Inf::query();
+        $infQuery  = Inf::query();
 
+        // NOTE: "pending" is treated as "submitted" (legacy status value)
         $jnfStats = [
-            'total' => (clone $jnfQuery)->count(),
-            'draft' => (clone $jnfQuery)->where('status', 'draft')->count(),
-            'submitted' => (clone $jnfQuery)->where('status', 'submitted')->count(),
-            'approved' => (clone $jnfQuery)->where('status', 'approved')->count(),
-            'rejected' => (clone $jnfQuery)->where('status', 'rejected')->count(),
-            'reverted' => (clone $jnfQuery)->where('status', 'reverted')->count(),
+            'total'     => (clone $jnfQuery)->count(),
+            'draft'     => (clone $jnfQuery)->where('status', 'draft')->count(),
+            'submitted' => (clone $jnfQuery)->whereIn('status', ['submitted', 'pending'])->count(),
+            'approved'  => (clone $jnfQuery)->where('status', 'approved')->count(),
+            'rejected'  => (clone $jnfQuery)->where('status', 'rejected')->count(),
+            'reverted'  => (clone $jnfQuery)->where('status', 'reverted')->count(),
         ];
 
         $infStats = [
-            'total' => (clone $infQuery)->count(),
-            'draft' => (clone $infQuery)->where('status', 'draft')->count(),
-            'submitted' => (clone $infQuery)->where('status', 'submitted')->count(),
-            'approved' => (clone $infQuery)->where('status', 'approved')->count(),
-            'rejected' => (clone $infQuery)->where('status', 'rejected')->count(),
-            'reverted' => (clone $infQuery)->where('status', 'reverted')->count(),
+            'total'     => (clone $infQuery)->count(),
+            'draft'     => (clone $infQuery)->where('status', 'draft')->count(),
+            'submitted' => (clone $infQuery)->whereIn('status', ['submitted', 'pending'])->count(),
+            'approved'  => (clone $infQuery)->where('status', 'approved')->count(),
+            'rejected'  => (clone $infQuery)->where('status', 'rejected')->count(),
+            'reverted'  => (clone $infQuery)->where('status', 'reverted')->count(),
         ];
 
+        // Alumni stats - safe fallback if table doesn't exist yet
         $alumniStats = [
-            'total'     => 0, // AlumniApplication::count(),
-            'submitted' => 0, // AlumniApplication::where('status', 'submitted')->count(),
+            'total'     => AlumniApplication::safeCount(),
+            'submitted' => AlumniApplication::safeCount('submitted'),
         ];
 
         return response()->json([
@@ -54,6 +56,7 @@ class AdminController extends Controller
 
     /**
      * Get all JNFs across all companies.
+     * Normalises legacy "pending" status → "submitted" in the response.
      */
     public function jnfs(Request $request): JsonResponse
     {
@@ -64,12 +67,19 @@ class AdminController extends Controller
             'allowedPrograms.salaryDetail',
             'selectionRounds',
             'attachments',
-            'approvalHistory'
+            'approvalHistory',
         ])->latest()->get();
 
+        // Normalise "pending" → "submitted" for frontend display
+        $jnfs->each(function ($jnf) {
+            if ($jnf->status === 'pending') {
+                $jnf->status = 'submitted';
+            }
+        });
+
         return response()->json([
-            'data' => $jnfs,
-            'total' => $jnfs->count()
+            'data'  => $jnfs,
+            'total' => $jnfs->count(),
         ]);
     }
 
@@ -84,12 +94,19 @@ class AdminController extends Controller
             'allowedGenders',
             'allowedPrograms',
             'selectionRounds',
-            'approvalHistory'
+            'approvalHistory',
         ])->latest()->get();
 
+        // Normalise "pending" → "submitted"
+        $infs->each(function ($inf) {
+            if ($inf->status === 'pending') {
+                $inf->status = 'submitted';
+            }
+        });
+
         return response()->json([
-            'data' => $infs,
-            'total' => $infs->count()
+            'data'  => $infs,
+            'total' => $infs->count(),
         ]);
     }
 
@@ -99,38 +116,38 @@ class AdminController extends Controller
     public function updateJnfStatus(Request $request, Jnf $jnf): JsonResponse
     {
         $validated = $request->validate([
-            'status' => 'required|in:approved,rejected,reverted',
-            'admin_notes' => 'nullable|string',
+            'status'           => 'required|in:approved,rejected,reverted',
+            'admin_notes'      => 'nullable|string',
             'rejection_reason' => 'nullable|string',
         ]);
 
         $oldStatus = $jnf->status;
         $newStatus = $validated['status'];
-        
+
         DB::beginTransaction();
         try {
             $jnf->update([
-                'status' => $newStatus,
-                'admin_notes' => $validated['admin_notes'] ?? null,
+                'status'           => $newStatus,
+                'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
-                'approved_at' => $newStatus === 'approved' ? now() : null,
-                'approved_by' => auth()->id() ?? 1, // Fallback to 1 if not using auth middleware directly
+                'approved_at'      => $newStatus === 'approved' ? now() : null,
+                'approved_by'      => auth()->id() ?? 1,
             ]);
 
             ApprovalHistory::create([
-                'jnf_id' => $jnf->id,
-                'action_by_user_id' => auth()->id() ?? 1,
-                'old_status' => $oldStatus,
-                'new_status' => $newStatus,
-                'remarks' => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
-                'action_at' => now(),
+                'jnf_id'              => $jnf->id,
+                'action_by_user_id'   => auth()->id() ?? 1,
+                'old_status'          => $oldStatus,
+                'new_status'          => $newStatus,
+                'remarks'             => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
+                'action_at'           => now(),
             ]);
 
             DB::commit();
 
             return response()->json([
                 'message' => 'JNF status updated successfully',
-                'data' => $jnf->refresh()
+                'data'    => $jnf->refresh(),
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -144,38 +161,38 @@ class AdminController extends Controller
     public function updateInfStatus(Request $request, Inf $inf): JsonResponse
     {
         $validated = $request->validate([
-            'status' => 'required|in:approved,rejected,reverted',
-            'admin_notes' => 'nullable|string',
+            'status'           => 'required|in:approved,rejected,reverted',
+            'admin_notes'      => 'nullable|string',
             'rejection_reason' => 'nullable|string',
         ]);
 
         $oldStatus = $inf->status;
         $newStatus = $validated['status'];
-        
+
         DB::beginTransaction();
         try {
             $inf->update([
-                'status' => $newStatus,
-                'admin_notes' => $validated['admin_notes'] ?? null,
+                'status'           => $newStatus,
+                'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
-                'approved_at' => $newStatus === 'approved' ? now() : null,
-                'approved_by' => auth()->id() ?? 1, // Fallback to 1
+                'approved_at'      => $newStatus === 'approved' ? now() : null,
+                'approved_by'      => auth()->id() ?? 1,
             ]);
 
             InfApprovalHistory::create([
-                'inf_id' => $inf->id,
+                'inf_id'            => $inf->id,
                 'action_by_user_id' => auth()->id() ?? 1,
-                'old_status' => $oldStatus,
-                'new_status' => $newStatus,
-                'remarks' => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
-                'action_at' => now(),
+                'old_status'        => $oldStatus,
+                'new_status'        => $newStatus,
+                'remarks'           => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
+                'action_at'         => now(),
             ]);
 
             DB::commit();
 
             return response()->json([
                 'message' => 'INF status updated successfully',
-                'data' => $inf->refresh()
+                'data'    => $inf->refresh(),
             ]);
         } catch (\Exception $e) {
             DB::rollBack();

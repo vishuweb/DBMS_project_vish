@@ -20,6 +20,7 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SchoolIcon from '@mui/icons-material/School';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 
 const SIDEBAR_WIDTH = 260;
 
@@ -52,6 +53,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         { label: 'Submit New INF', href: '/dashboard/infs/new' },
       ],
     },
+    { label: 'Profile', icon: <AccountCircleIcon />, href: '/dashboard/profile' },
   ];
 
   if (user?.role === 'admin') {

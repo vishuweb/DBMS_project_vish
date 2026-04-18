@@ -20,6 +20,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ReplayIcon from '@mui/icons-material/Replay';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DownloadIcon from '@mui/icons-material/Download';
 import Link from 'next/link';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -147,7 +148,7 @@ export default function AdminInfDetail() {
           <Typography variant="h6" fontWeight={700} mb={2}>
             Administrative Actions
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
               variant="contained"
               startIcon={<CheckCircleIcon />}
@@ -172,6 +173,26 @@ export default function AdminInfDetail() {
             >
               Reject Form
             </Button>
+            <Box sx={{ ml: 'auto' }}>
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={() => {
+                  const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/inf/${id}`;
+                  window.open(url, '_blank');
+                }}
+                sx={{
+                  borderColor: '#059669',
+                  color: '#059669',
+                  fontWeight: 700,
+                  borderRadius: '12px',
+                  px: 3,
+                  '&:hover': { borderColor: '#047857', bgcolor: '#ecfdf5', color: '#047857' },
+                }}
+              >
+                Download PDF
+              </Button>
+            </Box>
           </Box>
         </Paper>
 

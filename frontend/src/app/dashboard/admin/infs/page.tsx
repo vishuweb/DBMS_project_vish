@@ -286,7 +286,7 @@ export default function AdminInfsList() {
                                 <VisibilityIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
-                            {inf.status === 'approved' && (
+                            {inf.status !== 'draft' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
                                   onClick={() => {

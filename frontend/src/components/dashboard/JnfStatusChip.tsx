@@ -9,6 +9,13 @@ const STATUS_MAP: Record<string, { label: string; color: 'default' | 'primary' |
     bg: '#f1f5f9',
     text: '#64748b',
   },
+  // 'pending' is a legacy status treated identically to 'submitted'
+  pending: {
+    label: 'Submitted',
+    color: 'primary',
+    bg: '#f8ecec',
+    text: '#1d4ed8',
+  },
   submitted: {
     label: 'Submitted',
     color: 'primary',
@@ -32,6 +39,12 @@ const STATUS_MAP: Record<string, { label: string; color: 'default' | 'primary' |
     color: 'error',
     bg: '#fee2e2',
     text: '#dc2626',
+  },
+  reverted: {
+    label: 'Changes Requested',
+    color: 'warning',
+    bg: '#fff7ed',
+    text: '#c2410c',
   },
 };
 
