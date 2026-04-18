@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AlumniController;
 use App\Http\Controllers\Api\PdfController;
 use App\Http\Controllers\Api\PdfParseController;
+use App\Http\Controllers\Api\JnfDraftController;
 
 Route::get('/pdf/jnf/{id}', [PdfController::class, 'downloadJnf']);
 Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
@@ -20,6 +21,15 @@ Route::get('/pdf/alumni/{id}', [PdfController::class, 'downloadAlumni']);
 
 // PDF Auto-Fill Parser
 Route::post('/parse-pdf', [PdfParseController::class, 'parse']);
+
+// ── JNF Draft Save System ────────────────────────────────────────────────────
+// Save/update draft (called on each step transition)
+Route::post('/jnf-draft/save', [JnfDraftController::class, 'save']);
+// Load existing draft for company (called on page load)
+Route::get('/jnf-draft', [JnfDraftController::class, 'load']);
+// Delete draft after successful final submission
+Route::delete('/jnf-draft', [JnfDraftController::class, 'destroy']);
+// ─────────────────────────────────────────────────────────────────────────────
 
 Route::post('/companies', [CompanyController::class, 'store']);
 Route::get('/profile', [ProfileController::class, 'show']);

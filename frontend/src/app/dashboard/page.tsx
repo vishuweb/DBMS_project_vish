@@ -39,24 +39,6 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
 
-// ─── Mock Data Fallbacks ─────────────────────────────────────────────────────
-
-const MOCK_JNFS = [
-  { id: 1, code: 'JNF-2024-001', designation: 'Software Engineer', department_function: 'Engineering', location_type: 'hybrid', location_text: 'Bangalore / Remote', min_recruits: 5, max_recruits: 10, joining_date: '2024-07-01', status: 'approved', submitted_at: '2024-03-10T10:00:00Z' },
-  { id: 2, code: 'JNF-2024-002', designation: 'Data Analyst', department_function: 'Analytics', location_type: 'in_office', location_text: 'Mumbai', min_recruits: 2, max_recruits: 5, joining_date: '2024-08-01', status: 'submitted', submitted_at: '2024-03-15T10:00:00Z' },
-  { id: 3, code: 'JNF-2024-003', designation: 'Product Manager', department_function: 'Product', location_type: 'hybrid', location_text: 'Hyderabad', min_recruits: 1, max_recruits: 3, joining_date: '2024-09-01', status: 'submitted', submitted_at: '2024-03-18T10:00:00Z' },
-  { id: 4, code: 'JNF-2024-004', designation: 'Mechanical Engineer', department_function: 'R&D', location_type: 'in_office', location_text: 'Pune', min_recruits: 3, max_recruits: 7, joining_date: '2024-07-15', status: 'rejected', submitted_at: '2024-03-05T10:00:00Z' },
-  { id: 5, code: 'JNF-2024-005', designation: 'Finance Analyst', department_function: 'Finance', location_type: 'in_office', location_text: 'Delhi', min_recruits: 1, max_recruits: 2, joining_date: null, status: 'draft', submitted_at: null },
-];
-
-const MOCK_INFS = [
-  { id: 1, code: 'INF-2024-001', designation: 'Software Eng Intern', department_function: 'Engineering', location_type: 'remote', location_text: 'Remote', min_recruits: 10, max_recruits: 15, joining_date: '2024-05-15', status: 'approved', submitted_at: '2024-02-20T10:00:00Z' },
-  { id: 2, code: 'INF-2024-002', designation: 'Marketing Intern', department_function: 'Operations', location_type: 'hybrid', location_text: 'Bangalore', min_recruits: 2, max_recruits: 4, joining_date: '2024-06-01', status: 'submitted', submitted_at: '2024-03-01T10:00:00Z' },
-  { id: 3, code: 'INF-2024-003', designation: 'Research Intern', department_function: 'R&D', location_type: 'in_office', location_text: 'Pune', min_recruits: 1, max_recruits: 3, joining_date: '2024-05-20', status: 'draft', submitted_at: null },
-];
-
-// ─────────────────────────────────────────────────────────────────────────────
-
 const LOCATION_LABEL: Record<string, string> = {
   in_office: 'On-Site',
   remote: 'Remote',
@@ -239,8 +221,8 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
 // ─── Main Dashboard Page ─────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const [jnfs, setJnfs] = useState<any[]>(MOCK_JNFS);
-  const [infs, setInfs] = useState<any[]>(MOCK_INFS);
+  const [jnfs, setJnfs] = useState<any[]>([]);
+  const [infs, setInfs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<Record<string, string>>({});
 
