@@ -83,7 +83,7 @@ const theme = createTheme({
             backgroundColor: '#ffffff',
             transition: 'all 0.2s ease-in-out',
             '&:hover fieldset': {
-              borderColor: '#7d0000',
+              borderColor: '#a42525ff',
             },
             '&.Mui-focused fieldset': {
               borderWidth: '2px',

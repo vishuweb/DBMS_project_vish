@@ -86,24 +86,26 @@ export default function HomePage() {
             </Stack>
 
             <Stack direction="row" spacing={1.5} alignItems="center">
-              <IconButton sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.3)', width: 36, height: 36 }}>
+              {/* <IconButton sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.3)', width: 36, height: 36 }}>
                 <LinkedInIcon fontSize="small" />
               </IconButton>
               <IconButton sx={{ color: '#fff', border: '1px solid rgba(255,255,255,0.3)', width: 36, height: 36 }}>
                 <InstagramIcon fontSize="small" />
-              </IconButton>
+              </IconButton> */}
               <Button
                 variant="contained"
                 sx={{
-                  bgcolor: '#ffffff',
-                  color: 'primary.main',
+                  bgcolor: 'transparent',
+                  color: '#ffffff',
+                  border: '1px solid rgba(255,255,255,0.5)',
                   borderRadius: '24px',
                   px: 3,
                   py: 0.8,
                   textTransform: 'none',
                   fontWeight: 600,
-                  boxShadow: 'none',
-                  '&:hover': { bgcolor: '#f1f1f1', boxShadow: 'none' },
+                  '&:hover': {
+                    bgcolor: 'rgba(255,255,255,0.1)'
+                  },
                 }}
               >
                 Contact Us
@@ -179,16 +181,20 @@ export default function HomePage() {
                     variant="contained"
                     endIcon={<ArrowForwardIcon />}
                     sx={{
-                      bgcolor: '#ffffff',
-                      color: 'primary.main',
+                      bgcolor: 'transparent',
+                      color: '#ffffff',
+                      border: '2px solid #ffffff',
                       borderRadius: '30px',
                       px: 4,
                       py: 1.5,
                       fontSize: '1rem',
                       fontWeight: 700,
                       textTransform: 'none',
-                      boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
-                      '&:hover': { bgcolor: '#f8f8f8' },
+                      backdropFilter: 'blur(4px)',
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,0.12)',
+                        borderColor: '#ffffff'
+                      },
                     }}
                   >
                     Login to Portal

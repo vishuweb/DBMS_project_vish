@@ -10,17 +10,21 @@ import {
   IconButton, 
   TextField, 
   Typography, 
-  Avatar
+  Avatar,
+  Stack,
+  Link as MuiLink,
+  Paper,
+  Container,
+  Grid
 } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import NextLink from 'next/link';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import InstagramIcon from '@mui/icons-material/Instagram';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 // Replace this API import with your actual implementation
 import api from '@/lib/api'; 
-
-
 
 type LoginFormState = {
   email: string;
@@ -116,271 +120,352 @@ export default function LoginPage() {
     {
       pill: 'INVITATION',
       title: 'Invitation & Expression of Interest',
-      desc: 'CDC sends invitations with relevant information. You may also directly reach out at placement@admin.iitism.ac.in to initiate recruitment.',
+      desc: 'CDC sends invitations with relevant information. Direct reach out allowed.',
     },
     {
       pill: 'REGISTRATION',
-      title: 'Company Registration & JNF/INF Submission',
-      desc: 'Register on the portal and fill out the Job Notification Form (JNF) or Internship Notification Form (INF). Upon verification, you receive login credentials. A Pre-Placement Talk can be requested with a preferred date.',
+      title: 'Company Registration & JNF/INF',
+      desc: 'Register and fill forms. Pre-Placement Talk can be requested.',
     },
     {
       pill: 'SELECTION',
       title: 'Shortlisting, Interviews & Offers',
-      desc: 'Once the JNF/INF is frozen and visible to students, eligible candidates apply. Companies shortlist via CVs, Test, or GD. CDC allots interview dates considering student preference, profile, compensation, and campus history.',
+      desc: 'Eligible candidates apply. CDC allots dates based on preferences.',
     }
   ];
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ 
+      minHeight: '100vh', // Ensure full viewport height is covered by background
+      display: 'flex', 
+      flexDirection: 'column', 
+      bgcolor: 'background.default',
+      // Allow natural page scrolling
+    }}>
       
       {/* Header Bar */}
       <Box 
+        component="header"
         sx={{ 
           bgcolor: 'primary.main', 
-          color: 'white', 
-          px: { xs: 2, md: 6 }, 
-          py: 2, 
+          color: 'primary.contrastText', 
+          px: { xs: 2, md: 4 }, // Balanced horizontal padding
+          py: 1.5, // Balanced vertical padding
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
           borderBottom: '1px solid rgba(255,255,255,0.1)'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Avatar src="/images/cenetaryLogo.png" alt="IIT ISM Logo" sx={{ width: 48, height: 48, bgcolor: 'white' }} />
+        <Stack direction="row" spacing={1.5} alignItems="center">
+          <Avatar src="/images/cenetaryLogo.png" alt="IIT ISM Logo" sx={{ width: 44, height: 44, bgcolor: 'white' }} />
           <Box>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2, fontSize: '1rem' }}>
               Career Development Centre
             </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>
               IIT (ISM) Dhanbad
             </Typography>
           </Box>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
+        </Stack>
+        <Stack direction="row" spacing={1.5} alignItems="center">
+          <IconButton sx={{ color: 'inherit', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
             <LinkedInIcon fontSize="small" />
           </IconButton>
-          <IconButton sx={{ color: 'white', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
+          <IconButton sx={{ color: 'inherit', border: '1px solid rgba(255,255,255,0.3)' }} size="small">
             <InstagramIcon fontSize="small" />
           </IconButton>
           <Button 
             variant="contained" 
+            color="inherit"
             sx={{ 
-              bgcolor: 'white', 
               color: 'primary.main', 
-              '&:hover': { bgcolor: '#f0f0f0' },
-              borderRadius: 5,
+              borderRadius: 3,
               textTransform: 'none',
               fontWeight: 600,
-              px: 3
+              px: 2.5,
+              py: 0.75,
+              fontSize: '0.9rem'
             }}
           >
             Contact Us
           </Button>
-        </Box>
+        </Stack>
       </Box>
 
-      {/* Main Content Split - STRICT FLEXBOX */}
-      <Box sx={{ display: 'flex', flexGrow: 1, flexDirection: { xs: 'column', md: 'row' } }}>
+      {/* Main Content Area - STRICT FLEXBOX, Allow page growth */}
+      <Box component="main" sx={{ 
+        flexGrow: 1, // Distribute available height to main content
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        p: { xs: 2, md: 4 }, // Responsive padding around centered card
+        // Height not forced, allows page to grow
+      }}>
         
-        {/* Left Side - Information Pane (Forces 50% width on Desktop) */}
-        <Box 
+        {/* Centered container card */}
+        <Paper 
+          elevation={6} 
           sx={{ 
-            width: { xs: '100%', md: '50%' }, 
-            bgcolor: 'primary.main', 
-            color: 'white', 
-            p: { xs: 4, md: 8, lg: 12 },
-            display: { xs: 'none', md: 'block' } // Hides on mobile
-          }}
-        >
-          <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
-            Our Recruitment<br />Process
-          </Typography>
-          <Typography variant="subtitle1" sx={{ color: 'rgba(255,255,255,0.8)', mb: 6 }}>
-            A streamlined 3-stage journey to campus excellence.
-          </Typography>
-
-          <Box sx={{ position: 'relative' }}>
-            {/* Vertical Connecting Line */}
-            <Box 
-              sx={{ 
-                position: 'absolute', 
-                top: 20, 
-                bottom: 20, 
-                left: 19, 
-                width: 2, 
-                bgcolor: 'rgba(255,255,255,0.2)',
-                zIndex: 0
-              }} 
-            />
-
-            {steps.map((step, index) => (
-              <Box key={index} sx={{ display: 'flex', mb: 6, position: 'relative', zIndex: 1 }}>
-                <Box 
-                  sx={{ 
-                    width: 40, 
-                    height: 40, 
-                    borderRadius: '50%', 
-                    border: '1px solid rgba(255,255,255,0.4)', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    bgcolor: 'primary.main',
-                    flexShrink: 0,
-                    mr: 3
-                  }}
-                >
-                  <Typography fontWeight={600}>{index + 1}</Typography>
-                </Box>
-                <Box>
-                  <Box 
-                    sx={{ 
-                      display: 'inline-block',
-                      bgcolor: 'rgba(255,255,255,0.1)', 
-                      px: 1.5, 
-                      py: 0.5, 
-                      borderRadius: 1, 
-                      mb: 1
-                    }}
-                  >
-                    <Typography variant="caption" fontWeight={700} letterSpacing={1}>
-                      {step.pill}
-                    </Typography>
-                  </Box>
-                  <Typography variant="h6" fontWeight={700} gutterBottom sx={{ fontSize: '1.1rem' }}>
-                    {step.title}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
-                    {step.desc}
-                  </Typography>
-                </Box>
-              </Box>
-            ))}
-          </Box>
-        </Box>
-
-        {/* Right Side - Login Form (Forces 50% width on Desktop) */}
-        <Box 
-          sx={{ 
-            width: { xs: '100%', md: '50%' },
             display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            p: { xs: 4, md: 8 },
-            bgcolor: 'white'
+            width: '100%', 
+            maxWidth: { md: 1000 }, 
+            m: 'auto', // Centered margin
+            borderRadius: 4, 
+            overflow: 'hidden', 
+            flexDirection: { xs: 'column', md: 'row' },
+            // Default to natural height based on content, no minHeight/maxHeight restrictions
           }}
         >
-          <Box sx={{ maxWidth: 450, width: '100%' }}>
-            
-           
-
-            <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom>
-              Recruiter Login
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-              Access the CDC — IIT (ISM) Dhanbad portal
-            </Typography>
-
-            {success && <Alert severity="success" sx={{ mb: 3 }}>{success}</Alert>}
-            {generalError && <Alert severity="error" sx={{ mb: 3 }}>{generalError}</Alert>}
-
-            <Typography variant="body2" fontWeight={600} gutterBottom>
-              Work Email Address
-            </Typography>
-            <TextField
-              fullWidth
-              placeholder="recruiter@company.com"
-              variant="outlined"
-              value={form.email}
-              onChange={handleChange('email')}
-              error={!!errors.email}
-              helperText={errors.email}
-              sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-            />
-
-            <Typography variant="body2" fontWeight={600} gutterBottom>
-              Password
-            </Typography>
-            <TextField
-              fullWidth
-              placeholder="••••••••"
-              variant="outlined"
-              type={showPassword ? 'text' : 'password'}
-              value={form.password}
-              onChange={handleChange('password')}
-              error={!!errors.password}
-              helperText={errors.password}
-              sx={{ mb: 1, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPassword((prev) => !prev)} edge="end">
-                      {showPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 4 }}>
-              <Link href="/forgot-password" style={{ textDecoration: 'none', color: '#1976d2', fontSize: '14px', fontWeight: 500 }}>
-                Forgot Password?
-              </Link>
-            </Box>
-
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              onClick={handleLogin}
-              disabled={loading}
-              sx={{ 
-                py: 1.8, 
-                borderRadius: 10, 
-                fontWeight: 600, 
-                bgcolor: 'primary.main',
-                textTransform: 'none',
-                fontSize: '1rem',
-                '&:hover': { bgcolor: '#5a0000' }
-              }}
-            >
-              {loading ? <CircularProgress size={24} color="inherit" /> : 'Login'}
-            </Button>
-
-            <Button
-              fullWidth
-              component={Link}
-              href="/"
-              variant="outlined"
-              size="large"
-              sx={{ 
-                mt: 2,
-                py: 1.8, 
-                borderRadius: 10, 
-                fontWeight: 600, 
-                color: 'text.primary',
-                borderColor: '#e0e0e0',
-                textTransform: 'none',
-                fontSize: '1rem',
-                '&:hover': { bgcolor: '#f9f9f9', borderColor: '#ccc' }
-              }}
-            >
-              ← Back to Home
-            </Button>
-
-            <Box sx={{ textAlign: 'center', mt: 4 }}>
-              <Typography variant="body2" color="text.secondary">
-                Don&apos;t have an account?{' '}
-                <Link href="/register" style={{ color: 'primary.main', textDecoration: 'none', fontWeight: 600 }}>
-                  Register
-                </Link>
+          
+          {/* Left Side - Information Pane (Forces ~40% width on Desktop) */}
+          <Box 
+            sx={{ 
+              width: { xs: '100%', md: '40%' }, 
+              bgcolor: 'primary.main', 
+              color: 'primary.contrastText', 
+              p: { xs: 3, md: 5 }, // Greatly reduced padding
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center', // Centered vertically within flexible space
+              position: 'relative',
+              overflow: 'hidden', // Prevent forcing height outwards irregularly
+            }}
+          >
+            {/* Header + description with slightly reduced vertical spacing */}
+            <Box sx={{ mb: { xs: 3, md: 4 } }}>
+              <Typography variant="h3" fontWeight={700} fontFamily="serif" gutterBottom sx={{ textTransform: 'uppercase', letterSpacing: 1, fontSize: { xs: '1.8rem', md: '2.5rem' } }}>
+                Recruitment<br />Process
+              </Typography>
+              <Typography variant="subtitle1" sx={{ color: 'rgba(255,255,255,0.8)', mb: { xs: 3, md: 4 }, fontWeight: 400, fontSize: '0.95rem' }}>
+                A streamlined journey to campus excellence.
               </Typography>
             </Box>
 
-          </Box>
-        </Box>
+            {/* Steps spacing and structure: Stack elements vertically using spacing(2) */}
+            <Stack spacing={3}>
+              {steps.map((step, index) => (
+                <Grid container key={index} spacing={2} alignItems="flex-start" sx={{ position: 'relative' }}>
+                  {/* Vertical Line - Position adjusted for tighter steps, only on md+ */}
+                  {index < steps.length - 1 && (
+                    <Box 
+                      sx={{ 
+                        position: 'absolute', 
+                        top: '32px', 
+                        bottom: '-12px', 
+                        left: '19px', 
+                        width: '2px', 
+                        bgcolor: 'rgba(255,255,255,0.2)',
+                        zIndex: 0,
+                        display: { xs: 'none', md: 'block' } 
+                      }} 
+                    />
+                  )}
 
+                  {/* Circle Column - Positioned relatively to allow correct line positioning */}
+                  <Grid size="auto" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1, position: 'relative', mt: 0.5 }}>
+                    <Box 
+                      sx={{ 
+                        width: 36, 
+                        height: 36, 
+                        borderRadius: '50%', 
+                        border: '1px solid rgba(255,255,255,0.4)', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center',
+                        bgcolor: 'primary.main',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Typography fontWeight={600} variant="body1" sx={{ fontSize: '0.9rem' }}>{index + 1}</Typography>
+                    </Box>
+                  </Grid>
+
+                  {/* Content Column - Positioned relatively to handle internal element positioning */}
+                  <Grid size="grow" sx={{ position: 'relative', zIndex: 1 }}>
+                    <Box 
+                      sx={{ 
+                        display: 'inline-block',
+                        bgcolor: 'rgba(255,255,255,0.1)', 
+                        px: 1.25, 
+                        py: 0.5, 
+                        borderRadius: 1, 
+                        mb: 0.75
+                      }}
+                    >
+                      <Typography variant="caption" fontWeight={700} letterSpacing={1} sx={{ fontSize: '0.75rem' }}>
+                        {step.pill}
+                      </Typography>
+                    </Box>
+                    <Typography variant="h6" fontWeight={700} sx={{ fontSize: '1rem', color: 'white', mb: 0.5 }}>
+                      {step.title}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.4, fontSize: '0.85rem' }}>
+                      {step.desc}
+                    </Typography>
+                  </Grid>
+                </Grid>
+              ))}
+            </Stack>
+          </Box>
+
+          {/* Right Side - Login Form (Forces ~60% width on Desktop) */}
+          <Box 
+            sx={{ 
+              width: { xs: '100%', md: '60%' },
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              p: { xs: 3, md: 5 }, // Greatly reduced padding
+              bgcolor: 'white' // Light background for form side
+            }}
+          >
+            <Container maxWidth="sm" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', p: 0 }}>
+              
+              {/* Form header groups reduced vertical space */}
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
+                <Avatar src="/images/cenetaryLogo.png" alt="IIT ISM Logo" sx={{ width: 56, height: 56, bgcolor: 'primary.main', color: 'primary.contrastText', mb: 1.5, fontSize: '1.4rem', fontWeight: 700 }}>A</Avatar>
+                <Typography variant="h4" component="h1" fontWeight={700} fontFamily="serif" sx={{ mb: 0.5, fontSize: { xs: '2rem', md: '2.5rem' } }}>
+                  Recruiter Login
+                </Typography>
+                <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem' }}>
+                  Access the CDC — IIT (ISM) Dhanbad portal
+                </Typography>
+              </Box>
+
+              {/* Stack form elements with responsive vertical gap using theme spacing(3) */}
+              <Stack spacing={3} sx={{ width: '100%' }}>
+                {success && <Alert severity="success" sx={{ py: 1, px: 2, fontSize: '0.9rem' }}>{success}</Alert>}
+                {generalError && <Alert severity="error" sx={{ py: 1, px: 2, fontSize: '0.9rem' }}>{generalError}</Alert>}
+
+                {/* Vertical space management: Consistent stack spacing(1) within input element */}
+                <Stack spacing={1}>
+                  <Typography variant="body2" fontWeight={600} sx={{ fontSize: '0.9rem' }}>
+                    Work Email Address
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    placeholder="recruiter@company.com"
+                    variant="outlined"
+                    size="medium" // Standard sized inputs for accessibility and standard look
+                    value={form.email}
+                    onChange={handleChange('email')}
+                    error={!!errors.email}
+                    helperText={errors.email}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                    FormHelperTextProps={{ sx: { fontSize: '0.8rem' } }}
+                  />
+                </Stack>
+
+                <Stack spacing={1}>
+                  <Typography variant="body2" fontWeight={600} sx={{ fontSize: '0.9rem' }}>
+                    Password
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    placeholder="••••••••"
+                    variant="outlined"
+                    size="medium" // Standard sized inputs
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.password}
+                    onChange={handleChange('password')}
+                    error={!!errors.password}
+                    helperText={errors.password}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                    FormHelperTextProps={{ sx: { fontSize: '0.8rem' } }}
+                    InputProps={{
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton onClick={() => setShowPassword((prev) => !prev)} edge="end" size="small">
+                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Stack>
+
+                {/* Vertical space rebalanced: Align element to right */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1.5 }}>
+                  <MuiLink 
+                    component={NextLink} 
+                    href="/forgot-password" 
+                    sx={{ 
+                      color: 'primary.main', 
+                      fontSize: '14px', 
+                      fontWeight: 600, 
+                      textDecoration: 'none',
+                      '&:hover': { textDecoration: 'underline' } 
+                    }}
+                  >
+                    Forgot Password?
+                  </MuiLink>
+                </Box>
+
+                {/* Buttons styled full width and rounded corners with slightly balanced padding */}
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="medium" // Standard sized button
+                  onClick={handleLogin}
+                  disabled={loading}
+                  sx={{ 
+                    py: 1.5, 
+                    borderRadius: 10, 
+                    fontWeight: 600, 
+                    bgcolor: 'primary.main',
+                    textTransform: 'none',
+                    fontSize: '1rem',
+                  }}
+                >
+                  {loading ? <CircularProgress size={24} color="inherit" /> : 'Login'}
+                </Button>
+
+                <Button
+                  fullWidth
+                  component={NextLink}
+                  href="/"
+                  variant="outlined"
+                  size="medium" // Standard sized button start icon automatically smaller
+                  startIcon={<ArrowBackIcon />} 
+                  sx={{ 
+                    py: 1.5, 
+                    borderRadius: 10, 
+                    fontWeight: 600, 
+                    color: 'text.primary',
+                    borderColor: 'divider',
+                    textTransform: 'none',
+                    fontSize: '1rem',
+                  }}
+                >
+                  Back to Home
+                </Button>
+
+                {/* Register link box centered horizontally */}
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem' }}>
+                    Don&apos;t have an account?{' '}
+                    <MuiLink 
+                      component={NextLink} 
+                      href="/register" 
+                      sx={{ 
+                        color: 'primary.main', 
+                        textDecoration: 'none', 
+                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        '&:hover': { textDecoration: 'underline' }
+                      }}
+                    >
+                      Register
+                    </MuiLink>
+                  </Typography>
+                </Box>
+              </Stack>
+
+            </Container>
+          </Box>
+
+        </Paper>
       </Box>
     </Box>
   );
