@@ -21,6 +21,8 @@ interface Props {
   updateForm: (data: Record<string, unknown>) => void;
   onNext: () => void;
   onBack: () => void;
+  /** Called after successful submission to delete the backend draft */
+  onClearDraft?: () => Promise<void>;
 }
 
 const DECLARATIONS = [
@@ -74,7 +76,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
   );
 }
 
-export default function DeclarationTab({ formData, updateForm, onBack }: Props) {
+export default function DeclarationTab({ formData, updateForm, onBack, onClearDraft }: Props) {
   const [checks, setChecks] = useState<Record<string, boolean>>(
     Object.fromEntries(DECLARATIONS.map(d => [d.key, false]))
   );
@@ -160,6 +162,8 @@ export default function DeclarationTab({ formData, updateForm, onBack }: Props) 
 
     try {
       await api.post('/jnfs', payload);
+      // Draft is no longer needed — delete it from the backend
+      if (onClearDraft) await onClearDraft();
       setSubmitting(false);
       setSubmitted(true);
     } catch (err: unknown) {
