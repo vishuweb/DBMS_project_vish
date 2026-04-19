@@ -59,17 +59,28 @@ export default function HomePage() {
     }
     setAdminLoading(true);
     try {
-      const res = await api.post('/auth/login', { email: adminEmail, password: adminPassword });
+      const res = await api.post('/auth/login', {
+        email: adminEmail,
+        password: adminPassword,
+        portal: 'admin',
+      });
       const user = res.data.user;
       if (!user || user.role !== 'admin') {
         setAdminError('Access denied. This portal is for administrators only.');
         setAdminLoading(false);
         return;
       }
-      localStorage.setItem('user', JSON.stringify(user));
+      const token = res.data.token as string | undefined;
+      localStorage.setItem('user', JSON.stringify({ ...user, ...(token ? { token } : {}) }));
       router.push('/dashboard/admin');
     } catch (err: any) {
-      setAdminError(err.response?.data?.message || 'Invalid credentials. Please try again.');
+      if (!err.response) {
+        setAdminError(
+          `Cannot reach the API. Start the backend (cd backend && php artisan serve) and set NEXT_PUBLIC_API_URL in frontend/.env.local to match (e.g. http://127.0.0.1:8000/api).`
+        );
+      } else {
+        setAdminError(err.response?.data?.message || 'Invalid credentials. Please try again.');
+      }
       setAdminLoading(false);
     }
   };
@@ -370,7 +381,7 @@ export default function HomePage() {
                   iconBg="#e8f5e9"
                   title="Alumni"
                   desc="Mentorship & referrals"
-                  onClick={() => { }}
+                  onClick={() => router.push('/alumni')}
                 />
               </Stack>
 

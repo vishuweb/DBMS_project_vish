@@ -25,4 +25,9 @@ class InfApprovalHistory extends Model
     {
         return $this->belongsTo(Inf::class);
     }
+
+    public function actionBy()
+    {
+        return $this->belongsTo(User::class, 'action_by_user_id');
+    }
 }

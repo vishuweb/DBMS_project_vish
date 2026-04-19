@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Box,
   Typography,
@@ -57,11 +58,13 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  const q = search.toLowerCase();
   const filteredData = data.filter((item) => {
+    const designation = (item.designation ?? '').toLowerCase();
+    const deptFn = (item.department_function ?? '').toLowerCase();
+    const codeStr = (item.code || item.jnf_code || item.inf_code || '').toLowerCase();
     const matchSearch =
-      item.designation.toLowerCase().includes(search.toLowerCase()) ||
-      (item.code || item.jnf_code || item.inf_code || '').toLowerCase().includes(search.toLowerCase()) ||
-      item.department_function.toLowerCase().includes(search.toLowerCase());
+      designation.includes(q) || codeStr.includes(q) || deptFn.includes(q);
     const matchStatus = statusFilter === 'all' || item.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -146,12 +149,12 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight={600} color="text.primary" fontSize={14}>
-                      {item.designation}
+                      {item.designation ?? '—'}
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.5 }}>
-                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: DEPT_COLORS[item.department_function] || '#94a3b8' }} />
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: DEPT_COLORS[item.department_function ?? ''] || '#94a3b8' }} />
                       <Typography variant="caption" color="text.secondary" fontSize={12} fontWeight={500}>
-                        {item.department_function}
+                        {item.department_function ?? '—'}
                       </Typography>
                     </Box>
                   </TableCell>
@@ -221,6 +224,7 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
 // ─── Main Dashboard Page ─────────────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [jnfs, setJnfs] = useState<any[]>([]);
   const [infs, setInfs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -228,7 +232,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     try {
-      setUser(JSON.parse(localStorage.getItem('user') || '{}'));
+      const parsed = JSON.parse(localStorage.getItem('user') || '{}') as Record<string, string>;
+      setUser(parsed);
+      if (parsed.role === 'admin') {
+        router.replace('/dashboard/admin');
+        return;
+      }
     } catch {}
 
     const companyId = (() => {
@@ -252,7 +261,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, []);
+  }, [router]);
 
   const greeting = (() => {
     const h = new Date().getHours();

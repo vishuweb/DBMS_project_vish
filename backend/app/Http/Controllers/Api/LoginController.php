@@ -14,26 +14,49 @@ class LoginController extends Controller
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
+            /** recruiter = company portal (/login); admin = admin portal (home → Admin) */
+            'portal' => 'required|in:recruiter,admin',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->email));
+        $portal = $request->input('portal');
+
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->first();
 
         if (!$user) {
             return response()->json([
-                'message' => 'User not found'
+                'message' => 'No account found for this email.',
             ], 404);
         }
 
-        if (!Hash::check($request->password, $user->password)) {
+        if (!Hash::check($request->password, $user->getAuthPassword())) {
             return response()->json([
-                'message' => 'Wrong password'
+                'message' => 'Incorrect password.',
             ], 401);
+        }
+
+        // Enforce separate login surfaces: admins cannot use recruiter login, recruiters cannot use admin login.
+        if ($portal === 'admin' && $user->role !== 'admin') {
+            return response()->json([
+                'message' => 'This account is not an administrator. Use recruiter login from the portal.',
+            ], 403);
+        }
+
+        if ($portal === 'recruiter' && $user->role === 'admin') {
+            return response()->json([
+                'message' => 'Administrator accounts must sign in via Admin on the homepage (not recruiter login).',
+            ], 403);
         }
 
         $user->load('company');
 
+        $token = $user->createToken('spa-login')->plainTextToken;
+
         return response()->json([
             'message' => 'Login successful',
+            'token'   => $token,
             'user'    => array_merge($user->toArray(), [
                 'company_id'   => $user->company?->id,
                 'company_name' => $user->company?->company_name,

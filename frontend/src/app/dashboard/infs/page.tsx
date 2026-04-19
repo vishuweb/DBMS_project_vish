@@ -6,21 +6,26 @@ import {
   Box, Typography, Button, Paper, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, InputAdornment,
   Select, MenuItem, FormControl, InputLabel, IconButton, Tooltip,
-  Skeleton, Chip,
+  Skeleton, Chip, Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
 import DownloadIcon from '@mui/icons-material/Download';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import GroupsIcon from '@mui/icons-material/Groups';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import InfStatusChip from '@/components/dashboard/InfStatusChip';
 import api from '@/lib/api';
+import { isStoredAdmin } from '@/lib/dashboardRole';
+import { canOpenRecruiterWizard } from '@/lib/recruiterEdit';
 
 const LOCATION_LABEL: Record<string, string> = {
   in_office: 'On-Site',
@@ -44,12 +49,19 @@ const DEPT_COLORS: Record<string, string> = {
 type Inf = Record<string, any>;
 
 export default function InfsPage() {
+  const router = useRouter();
   const [infs, setInfs] = useState<Inf[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [deleteTarget, setDeleteTarget] = useState<Inf | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (isStoredAdmin()) {
+      router.replace('/dashboard/admin');
+      return;
+    }
     const fetchInfs = async () => {
       setLoading(true);
       try {
@@ -59,7 +71,7 @@ export default function InfsPage() {
           companyId = u?.company_id ?? null;
         } catch { /* ignore */ }
 
-        const res = await api.get('/infs', companyId ? { params: { company_id: companyId } } : {});
+        const res = await api.get('/dashboard/infs', companyId ? { params: { company_id: companyId } } : {});
         setInfs(res.data.data ?? res.data ?? []);
       } catch {
         setInfs([]);
@@ -68,7 +80,37 @@ export default function InfsPage() {
       }
     };
     fetchInfs();
-  }, []);
+  }, [router]);
+
+  const getCompanyId = (): number | null => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      return u?.company_id ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const confirmDeleteInf = async () => {
+    if (!deleteTarget) return;
+    const companyId = getCompanyId();
+    if (!companyId) {
+      window.alert('Could not determine your company. Please log in again.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.delete(`/infs/${deleteTarget.id}`, { params: { company_id: companyId } });
+      setInfs((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (e: unknown) {
+      const ax = e as { response?: { data?: { message?: string; error?: string } } };
+      const msg = ax.response?.data?.error || ax.response?.data?.message || 'Could not delete INF.';
+      window.alert(msg);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const filtered = infs.filter((i) => {
     const matchSearch =
@@ -207,14 +249,14 @@ export default function InfsPage() {
                         {/* INF Code */}
                         <TableCell>
                           <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
-                            {inf.inf_code}
+                            {inf.inf_code || '—'}
                           </Typography>
                           <Chip label={inf.internship_type || 'Summer'} size="small" sx={{ height: 16, fontSize: 9, mt: 0.5 }} />
                         </TableCell>
 
                         {/* Designation */}
                         <TableCell>
-                          <Typography variant="body2" fontWeight={600} fontSize={13}>{inf.designation}</Typography>
+                          <Typography variant="body2" fontWeight={600} fontSize={13}>{inf.designation || (inf.status === 'draft' ? 'Draft' : '—')}</Typography>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.3 }}>
                             <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: DEPT_COLORS[inf.department_function] || '#94a3b8' }} />
                             <Typography variant="caption" color="text.secondary" fontSize={11}>{inf.department_function}</Typography>
@@ -266,16 +308,35 @@ export default function InfsPage() {
                         {/* Actions */}
                         <TableCell>
                           <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Tooltip title="View Details">
-                              <IconButton
-                                component={Link}
-                                href={`/dashboard/infs/${inf.id}`}
-                                size="small"
-                                sx={{ bgcolor: '#fdf2f2', color: '#7d0000', '&:hover': { bgcolor: '#f8ecec' }, borderRadius: '8px' }}
-                              >
-                                <VisibilityIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
+                            {canOpenRecruiterWizard(inf.status, inf.recruiter_self_edit_consumed) ? (
+                              <Tooltip title={
+                                inf.status === 'reverted'
+                                  ? 'Edit & resubmit (CDC requested changes)'
+                                  : inf.status === 'submitted' || inf.status === 'pending'
+                                    ? 'One revision — edit and resubmit'
+                                    : 'Continue editing'
+                              }>
+                                <IconButton
+                                  component={Link}
+                                  href={`/dashboard/infs/new?id=${inf.id}`}
+                                  size="small"
+                                  sx={{ bgcolor: '#fffbeb', color: '#b45309', '&:hover': { bgcolor: '#fef3c7' }, borderRadius: '8px' }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="View Details">
+                                <IconButton
+                                  component={Link}
+                                  href={`/dashboard/infs/${inf.id}`}
+                                  size="small"
+                                  sx={{ bgcolor: '#fdf2f2', color: '#7d0000', '&:hover': { bgcolor: '#f8ecec' }, borderRadius: '8px' }}
+                                >
+                                  <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                             {inf.status === 'approved' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
@@ -292,6 +353,17 @@ export default function InfsPage() {
                                 </IconButton>
                               </Tooltip>
                             )}
+                            {inf.status !== 'approved' && (
+                              <Tooltip title="Delete INF">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => setDeleteTarget(inf)}
+                                  sx={{ bgcolor: '#fef2f2', color: '#b91c1c', '&:hover': { bgcolor: '#fee2e2' }, borderRadius: '8px' }}
+                                >
+                                  <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                           </Box>
                         </TableCell>
                       </TableRow>
@@ -300,6 +372,29 @@ export default function InfsPage() {
             </Table>
           </TableContainer>
         </Paper>
+
+        <Dialog open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
+          <DialogTitle fontWeight={700}>Delete this INF?</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary">
+              This permanently removes the INF and related data. This cannot be undone.
+            </Typography>
+            {deleteTarget && (
+              <Typography variant="body2" sx={{ mt: 2, fontWeight: 600 }}>
+                {deleteTarget.inf_code || `Draft #${deleteTarget.id}`}
+                {deleteTarget.designation ? ` · ${deleteTarget.designation}` : ''}
+              </Typography>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setDeleteTarget(null)} disabled={deleting} color="inherit">
+              Cancel
+            </Button>
+            <Button onClick={confirmDeleteInf} disabled={deleting} color="error" variant="contained">
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </DashboardLayout>
   );

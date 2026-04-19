@@ -1,19 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Box, Grid, TextField, Typography, Button, Divider, Paper,
   FormControl, InputLabel, Select, MenuItem, Switch, Collapse,
   Table, TableHead, TableBody, TableRow, TableCell,
-  InputAdornment,
+  InputAdornment, FormHelperText,
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  onNext?: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const CURRENCIES = ['INR (₹)', 'USD ($)', 'EUR (€)'];
@@ -43,7 +45,10 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 
 interface StipendRow { monthly_stipend: string; total_stipend: string; }
 
-export default function StipendTab({ formData, updateForm, onNext, onBack }: Props) {
+const emptyRows = (): Record<string, StipendRow> =>
+  Object.fromEntries(PROGRAMME_ROWS.map(r => [r, { monthly_stipend: '', total_stipend: '' }]));
+
+export default function StipendTab({ formData, updateForm, onNext, onBack, onSaveDraft, fieldErrors = {} }: Props) {
   const [currency, setCurrency] = useState('INR (₹)');
   const [sameForAll, setSameForAll] = useState(true);
   const [ppoAvailable, setPpoAvailable] = useState(false);
@@ -51,10 +56,35 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
   const [ppoCtc, setPpoCtc] = useState('');
   const [stipendMonthly, setStipendMonthly] = useState('');
   const [stipendBreakup, setStipendBreakup] = useState('');
+  const [rows, setRows] = useState<Record<string, StipendRow>>(emptyRows());
 
-  const [rows, setRows] = useState<Record<string, StipendRow>>(
-    Object.fromEntries(PROGRAMME_ROWS.map(r => [r, { monthly_stipend: '', total_stipend: '' }]))
-  );
+  const stipendSnapshot = JSON.stringify(formData.stipend ?? null);
+
+  useEffect(() => {
+    try {
+      const raw = stipendSnapshot ? JSON.parse(stipendSnapshot) : null;
+      if (!raw || typeof raw !== 'object') return;
+      const s = raw as Record<string, unknown>;
+      if (typeof s.currency === 'string') setCurrency(s.currency);
+      if (typeof s.same_for_all === 'boolean') setSameForAll(s.same_for_all);
+      if (typeof s.ppo_available === 'boolean') setPpoAvailable(s.ppo_available);
+      if (typeof s.ppo_details === 'string') setPpoDetails(s.ppo_details);
+      if (typeof s.ppo_ctc === 'string') setPpoCtc(s.ppo_ctc);
+      if (typeof s.stipend_monthly === 'string') setStipendMonthly(s.stipend_monthly);
+      if (typeof s.stipend_breakup === 'string') setStipendBreakup(s.stipend_breakup);
+      const r = s.rows as Record<string, StipendRow> | undefined;
+      if (r && typeof r === 'object') {
+        const next = emptyRows();
+        if (r.all) {
+          next['UG (B.Tech/Dual)'] = { ...next['UG (B.Tech/Dual)'], ...r.all };
+        }
+        for (const p of PROGRAMME_ROWS) {
+          if (r[p]) next[p] = { ...next[p], ...r[p] };
+        }
+        setRows(next);
+      }
+    } catch { /* ignore */ }
+  }, [stipendSnapshot]);
 
   const sym = CURRENCY_SYMBOL[currency] || '₹';
 
@@ -62,32 +92,42 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
     setRows(prev => ({ ...prev, [prog]: { ...prev[prog], [field]: val } }));
   };
 
-  const handleNext = () => {
-    updateForm({
-      stipend: {
-        currency, same_for_all: sameForAll,
-        rows: sameForAll ? { all: rows['UG (B.Tech/Dual)'] } : rows,
-        stipend_monthly: stipendMonthly,
-        stipend_breakup: stipendBreakup,
-        ppo_available: ppoAvailable,
-        ppo_details: ppoDetails,
-        ppo_ctc: ppoCtc,
-      },
-    });
-    onNext();
+  const buildPatch = useCallback((): Record<string, unknown> => ({
+    stipend: {
+      currency,
+      same_for_all: sameForAll,
+      rows: sameForAll ? { all: rows['UG (B.Tech/Dual)'] } : rows,
+      stipend_monthly: stipendMonthly,
+      stipend_breakup: stipendBreakup,
+      ppo_available: ppoAvailable,
+      ppo_details: ppoDetails,
+      ppo_ctc: ppoCtc,
+    },
+  }), [currency, sameForAll, rows, stipendMonthly, stipendBreakup, ppoAvailable, ppoDetails, ppoCtc]);
+
+  const handleContinue = () => {
+    const patch = buildPatch();
+    updateForm(patch);
+    onNext?.(patch);
+  };
+
+  const handleSaveDraft = () => {
+    const patch = buildPatch();
+    updateForm(patch);
+    onSaveDraft?.(patch);
   };
 
   return (
     <Box>
-      {/* Currency + Structure Toggle */}
       <SectionHeader title="Stipend Structure Settings" />
       <Grid container spacing={2} alignItems="center" sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControl fullWidth size="small" sx={fieldSx}>
+          <FormControl fullWidth size="small" sx={fieldSx} error={!!fieldErrors['stipend.currency']}>
             <InputLabel>Currency</InputLabel>
             <Select value={currency} label="Currency" onChange={e => setCurrency(e.target.value)}>
               {CURRENCIES.map(c => <MenuItem key={c} value={c}>{c}</MenuItem>)}
             </Select>
+            {fieldErrors['stipend.currency'] ? <FormHelperText>{fieldErrors['stipend.currency']}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 8 }}>
@@ -108,7 +148,6 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
         </Grid>
       </Grid>
 
-      {/* Stipend Table */}
       <SectionHeader title="Stipend Breakdown" subtitle={`Enter amounts in ${currency}`} />
       <Paper elevation={0} sx={{ border: '1px solid rgba(0,0,0,0.08)', borderRadius: '14px', overflow: 'hidden', mb: 3 }}>
         <Table size="small">
@@ -123,31 +162,38 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
             </TableRow>
           </TableHead>
           <TableBody>
-            {(sameForAll ? ['UG (B.Tech/Dual)'] : PROGRAMME_ROWS).map(prog => (
-              <TableRow key={prog} sx={{ '& td': { py: 1.5 }, '&:hover': { bgcolor: '#f8faff' } }}>
-                <TableCell>
-                  <Typography fontSize={13} fontWeight={600} color="#1e293b">
-                    {sameForAll ? 'All Programmes' : prog}
-                  </Typography>
-                </TableCell>
-                {(['monthly_stipend', 'total_stipend'] as const).map(field => (
-                  <TableCell key={field} align="right" sx={{ width: 180 }}>
-                    <TextField
-                      size="small" type="number" placeholder="0.00"
-                      value={rows[prog]?.[field] || ''}
-                      onChange={e => updateRow(prog, field, e.target.value)}
-                      InputProps={{ startAdornment: <InputAdornment position="start"><Typography fontSize={13} color="text.secondary">{sym}</Typography></InputAdornment> }}
-                      sx={{ ...fieldSx, '& input': { textAlign: 'right', fontSize: 13 }, width: 160 }}
-                    />
+            {(sameForAll ? ['UG (B.Tech/Dual)'] : PROGRAMME_ROWS).map(prog => {
+              const errKey = sameForAll
+                ? 'stipend.row.all.monthly_stipend'
+                : `stipend.row.${prog}.monthly_stipend`;
+              const err = fieldErrors[errKey];
+              return (
+                <TableRow key={prog} sx={{ '& td': { py: 1.5 }, '&:hover': { bgcolor: '#f8faff' } }}>
+                  <TableCell>
+                    <Typography fontSize={13} fontWeight={600} color="#1e293b">
+                      {sameForAll ? 'All Programmes' : prog}
+                    </Typography>
                   </TableCell>
-                ))}
-              </TableRow>
-            ))}
+                  {(['monthly_stipend', 'total_stipend'] as const).map(field => (
+                    <TableCell key={field} align="right" sx={{ width: 180, verticalAlign: 'top' }}>
+                      <TextField
+                        size="small" type="number" placeholder="0.00"
+                        value={rows[prog]?.[field] || ''}
+                        onChange={e => updateRow(prog, field, e.target.value)}
+                        error={field === 'monthly_stipend' && !!err}
+                        helperText={field === 'monthly_stipend' ? err || '' : ''}
+                        InputProps={{ startAdornment: <InputAdornment position="start"><Typography fontSize={13} color="text.secondary">{sym}</Typography></InputAdornment> }}
+                        sx={{ ...fieldSx, '& input': { textAlign: 'right', fontSize: 13 }, width: 160 }}
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </Paper>
 
-      {/* Stipend Breakup & Gross */}
       <SectionHeader title="Stipend Breakup & Base" />
       <Grid container spacing={2} sx={{ mb: 4 }}>
         <Grid size={{ xs: 12, sm: 6 }}>
@@ -156,6 +202,8 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
             value={stipendMonthly} onChange={e => setStipendMonthly(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start">{sym}</InputAdornment> }}
             sx={fieldSx}
+            error={!!fieldErrors['stipend.stipend_monthly']}
+            helperText={fieldErrors['stipend.stipend_monthly'] || ''}
           />
         </Grid>
         <Grid size={{ xs: 12 }}>
@@ -163,15 +211,15 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
             fullWidth multiline minRows={3} label="Stipend Breakup Details"
             placeholder="e.g. Basic: ₹30k, Allowances/Reimbursement for Travel: ₹10k"
             value={stipendBreakup} onChange={e => setStipendBreakup(e.target.value)}
-            sx={fieldSx} helperText="Provide a detailed breakdown or other allowances (relocation, accommodation, etc.)"
+            sx={fieldSx}
+            error={!!fieldErrors['stipend.stipend_breakup']}
+            helperText={fieldErrors['stipend.stipend_breakup'] || 'Provide a detailed breakdown or other allowances (relocation, accommodation, etc.)'}
           />
         </Grid>
       </Grid>
 
-
-      {/* PPO details */}
       <SectionHeader title="Pre-Placement Offer (PPO)" subtitle="Is there a possibility of PPO based on internship performance?" />
-      
+
       <Paper elevation={0} sx={{
         border: '1px solid', borderRadius: '14px', p: 2.5, mb: 3,
         borderColor: ppoAvailable ? '#16a34a40' : 'rgba(0,0,0,0.08)',
@@ -206,17 +254,23 @@ export default function StipendTab({ formData, updateForm, onNext, onBack }: Pro
         </Collapse>
       </Paper>
 
-
-      {/* Nav */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
-        <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
-          Save & Continue
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+          {onSaveDraft && (
+            <Button onClick={handleSaveDraft} variant="outlined"
+              sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}>
+              Save draft
+            </Button>
+          )}
+          <Button onClick={handleContinue} variant="contained" endIcon={<ArrowForwardIcon />}
+            sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+            Save & Continue
+          </Button>
+        </Box>
       </Box>
     </Box>
   );

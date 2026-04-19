@@ -21,6 +21,11 @@ class InfAllowedProgram extends Model
 
     public function stipendDetail()
     {
-        return $this->hasOne(InfStipendDetail::class);
+        return $this->hasOne(InfStipendDetail::class, 'inf_allowed_program_id');
+    }
+
+    public function programDepartmentMap()
+    {
+        return $this->belongsTo(ProgramDepartmentMap::class, 'program_department_map_id');
     }
 }

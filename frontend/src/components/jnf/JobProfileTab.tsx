@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import {
   Box, Grid, TextField, MenuItem, Typography, Button, Chip, Divider,
   FormControl, InputLabel, Select, ToggleButtonGroup, ToggleButton,
+  FormHelperText,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -13,8 +14,11 @@ import PdfAutoFillUploader from '@/components/shared/PdfAutoFillUploader';
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  /** Pass optional patch when leaving step (merged in parent before validate). */
+  onNext: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -29,7 +33,7 @@ const fieldSx = {
   },
 };
 
-export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
+export default function JobProfileTab({ formData, updateForm, onNext, onSaveDraft, fieldErrors = {} }: Props) {
   const [skills, setSkills] = useState<string[]>((formData.skills as string[]) || []);
   const [skillInput, setSkillInput] = useState('');
   const [locMode, setLocMode] = useState<string>((formData.location_mode as string) || 'Onsite');
@@ -42,6 +46,9 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
   useEffect(() => {
     if (formData.location_mode) setLocMode(formData.location_mode as string);
   }, [formData.location_mode]);
+  useEffect(() => {
+    if (formData.job_type) setJobType(formData.job_type as string);
+  }, [formData.job_type]);
 
   const addSkill = () => {
     const s = skillInput.trim();
@@ -63,28 +70,61 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
     if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addSkill(); }
   };
 
+  const buildPatch = (): Record<string, unknown> => ({
+    prefix: (formData.prefix as string) || 'Mr.',
+    contact_name: formData.contact_name,
+    job_title: formData.job_title,
+    designation: formData.designation,
+    domain: formData.domain,
+    place_of_posting: formData.place_of_posting,
+    joining_month: formData.joining_month,
+    job_type: jobType,
+    location_mode: locMode,
+    skills,
+    job_description: formData.job_description,
+    additional_info: formData.additional_info,
+    bond_details: formData.bond_details,
+    registration_link: formData.registration_link,
+    onboarding: formData.onboarding,
+    contact_email: formData.contact_email,
+    contact_phone: formData.contact_phone,
+    expected_hires: formData.expected_hires,
+    min_hires: formData.min_hires,
+  });
+
   return (
     <Box>
       {/* Section: Basic Info */}
       <SectionHeader title="Basic Information" />
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 2 }}>
-          <FormControl fullWidth sx={fieldSx}>
+          <FormControl fullWidth sx={fieldSx} error={!!fieldErrors.prefix}>
             <InputLabel>Prefix</InputLabel>
-            <Select defaultValue="Mr." label="Prefix" onChange={e => updateForm({ prefix: e.target.value })}>
+            <Select
+              value={(formData.prefix as string) || 'Mr.'}
+              label="Prefix"
+              onChange={e => updateForm({ prefix: e.target.value })}
+            >
               {['Mr.','Ms.','Dr.','Prof.'].map(p => <MenuItem key={p} value={p}>{p}</MenuItem>)}
             </Select>
+            {fieldErrors.prefix ? <FormHelperText>{fieldErrors.prefix}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 5 }}>
           <TextField fullWidth label="Contact Person Name" required sx={fieldSx}
             value={(formData.contact_name as string) || ''}
-            onChange={e => updateForm({ contact_name: e.target.value })} />
+            onChange={e => updateForm({ contact_name: e.target.value })}
+            error={!!fieldErrors.contact_name}
+            helperText={fieldErrors.contact_name || ''}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 5 }}>
           <TextField fullWidth label="Job Title / Post Name *" required sx={fieldSx}
             value={(formData.job_title as string) || ''}
-            onChange={e => updateForm({ job_title: e.target.value })} />
+            onChange={e => updateForm({ job_title: e.target.value })}
+            error={!!fieldErrors.job_title}
+            helperText={fieldErrors.job_title || ''}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField fullWidth label="Job Designation (Formal Title)" sx={fieldSx}
@@ -92,32 +132,38 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
             onChange={e => updateForm({ designation: e.target.value })} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <FormControl fullWidth sx={fieldSx}>
+          <FormControl fullWidth sx={fieldSx} error={!!fieldErrors.domain}>
             <InputLabel>Domain / Function</InputLabel>
             <Select value={(formData.domain as string) || ''} label="Domain / Function" onChange={e => updateForm({ domain: e.target.value })}>
               {DOMAINS.map(d => <MenuItem key={d} value={d}>{d}</MenuItem>)}
             </Select>
+            {fieldErrors.domain ? <FormHelperText>{fieldErrors.domain}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
           <TextField fullWidth label="Place of Posting" sx={fieldSx}
             value={(formData.place_of_posting as string) || ''}
-            onChange={e => updateForm({ place_of_posting: e.target.value })} />
+            onChange={e => updateForm({ place_of_posting: e.target.value })}
+            error={!!fieldErrors.place_of_posting}
+            helperText={fieldErrors.place_of_posting || ''}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControl fullWidth sx={fieldSx}>
+          <FormControl fullWidth sx={fieldSx} error={!!fieldErrors.joining_month}>
             <InputLabel>Tentative Joining Month</InputLabel>
             <Select value={(formData.joining_month as string) || ''} label="Tentative Joining Month" onChange={e => updateForm({ joining_month: e.target.value })}>
               {MONTHS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
             </Select>
+            {fieldErrors.joining_month ? <FormHelperText>{fieldErrors.joining_month}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControl fullWidth sx={fieldSx}>
+          <FormControl fullWidth sx={fieldSx} error={!!fieldErrors.job_type}>
             <InputLabel>Job Type</InputLabel>
             <Select value={jobType} label="Job Type" onChange={e => { setJobType(e.target.value); updateForm({ job_type: e.target.value }); }}>
               {JOB_TYPES.map(t => <MenuItem key={t} value={t}>{t}</MenuItem>)}
             </Select>
+            {fieldErrors.job_type ? <FormHelperText>{fieldErrors.job_type}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
@@ -129,6 +175,22 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
           <TextField fullWidth label="Minimum Hires" type="number" sx={fieldSx}
             value={(formData.min_hires as string) || ''}
             onChange={e => updateForm({ min_hires: e.target.value })} />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField fullWidth label="Contact Email (optional)" type="email" sx={fieldSx}
+            value={(formData.contact_email as string) || ''}
+            onChange={e => updateForm({ contact_email: e.target.value })}
+            error={!!fieldErrors.contact_email}
+            helperText={fieldErrors.contact_email || ''}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField fullWidth label="Contact Phone (optional)" sx={fieldSx}
+            value={(formData.contact_phone as string) || ''}
+            onChange={e => updateForm({ contact_phone: e.target.value })}
+            error={!!fieldErrors.contact_phone}
+            helperText={fieldErrors.contact_phone || ''}
+          />
         </Grid>
       </Grid>
 
@@ -150,6 +212,11 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        {fieldErrors.location_mode ? (
+          <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
+            {fieldErrors.location_mode}
+          </Typography>
+        ) : null}
       </Box>
 
       {/* Skills */}
@@ -180,6 +247,11 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
               No skills added yet. Type a skill above and press Enter.
             </Typography>
           )}
+          {fieldErrors.skills ? (
+            <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
+              {fieldErrors.skills}
+            </Typography>
+          ) : null}
         </Box>
       </Box>
 
@@ -195,7 +267,10 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
         <Grid size={{ xs: 12 }}>
           <TextField fullWidth multiline minRows={5} label="Job Description (roles & responsibilities)" sx={fieldSx}
             value={(formData.job_description as string) || ''}
-            onChange={e => updateForm({ job_description: e.target.value })} />
+            onChange={e => updateForm({ job_description: e.target.value })}
+            error={!!fieldErrors.job_description}
+            helperText={fieldErrors.job_description || ''}
+          />
         </Grid>
         <Grid size={{ xs: 12 }}>
           <TextField fullWidth multiline minRows={3} label="Additional Job Info (optional)" sx={fieldSx}
@@ -218,13 +293,16 @@ export default function JobProfileTab({ formData, updateForm, onNext }: Props) {
             onChange={e => updateForm({ registration_link: e.target.value })} />
         </Grid>
         <Grid size={{ xs: 12 }}>
-          <TextField fullWidth multiline minRows={2} label="Onboarding Procedure" sx={fieldSx}
+          <TextField fullWidth multiline minRows={2} label="Onboarding to company" required sx={fieldSx}
             value={(formData.onboarding as string) || ''}
-            onChange={e => updateForm({ onboarding: e.target.value })} />
+            onChange={e => updateForm({ onboarding: e.target.value })}
+            error={!!fieldErrors.onboarding}
+            helperText={fieldErrors.onboarding || ''}
+          />
         </Grid>
       </Grid>
 
-      <NavButtons onNext={onNext} isFirst />
+      <NavButtons onNext={() => onNext(buildPatch())} onSaveDraft={() => onSaveDraft?.(buildPatch())} isFirst />
     </Box>
   );
 }
@@ -239,23 +317,39 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
-function NavButtons({ onNext, onBack, isFirst, isLast }: { onNext?: () => void; onBack?: () => void; isFirst?: boolean; isLast?: boolean }) {
+function NavButtons({
+  onNext, onSaveDraft, onBack, isFirst, isLast,
+}: {
+  onNext?: () => void | Promise<void>;
+  onSaveDraft?: () => void | Promise<void>;
+  onBack?: () => void;
+  isFirst?: boolean;
+  isLast?: boolean;
+}) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
       {!isFirst ? (
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
       ) : <Box />}
-      {!isLast && (
-        <Button onClick={onNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
-            background: 'linear-gradient(90deg,#7d0000,#4a0000)',
-            boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
-          Save & Continue
-        </Button>
-      )}
+      <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+        {onSaveDraft && (
+          <Button onClick={() => onSaveDraft()} variant="outlined"
+            sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}>
+            Save draft
+          </Button>
+        )}
+        {!isLast && (
+          <Button onClick={() => onNext?.()} variant="contained" endIcon={<ArrowForwardIcon />}
+            sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
+              background: 'linear-gradient(90deg,#7d0000,#4a0000)',
+              boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+            Save & Continue
+          </Button>
+        )}
+      </Box>
     </Box>
   );
 }

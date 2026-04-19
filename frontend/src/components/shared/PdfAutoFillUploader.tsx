@@ -131,8 +131,11 @@ export default function PdfAutoFillUploader({ formType, onParsed }: Props) {
         fields: Object.keys(formFields),
       });
     } catch (err: unknown) {
-      const axErr = err as { response?: { data?: { error?: string } } };
-      setError(axErr?.response?.data?.error ?? 'Failed to parse PDF. Please try again.');
+      const axErr = err as { response?: { data?: { error?: string; detail?: string; message?: string } } };
+      const d = axErr?.response?.data;
+      const base = d?.error ?? d?.message ?? 'Failed to parse PDF. Please try again.';
+      const hint = d?.detail ? ` ${String(d.detail).slice(0, 200)}` : '';
+      setError(base + hint);
     } finally {
       setLoading(false);
     }

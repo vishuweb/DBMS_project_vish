@@ -14,8 +14,10 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  onNext: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const BTECH_BRANCHES = [
@@ -67,13 +69,15 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 }
 
 function ProgramSection({
-  title, branches, entries, onChange, color = '#7d0000',
+  title, branches, entries, onChange, color = '#7d0000', sectionKey, fieldErrors = {},
 }: {
   title: string;
   branches: string[];
   entries: ProgramMap;
   onChange: (map: ProgramMap) => void;
   color?: string;
+  sectionKey: 'btech' | 'mtech' | 'msc' | 'mba';
+  fieldErrors?: Record<string, string>;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -179,6 +183,8 @@ function ProgramSection({
                   inputProps={{ min: 0, max: 10, step: 0.1 }}
                   sx={{ ...fieldSx, '& input': { textAlign: 'center', fontSize: 13 } }}
                   fullWidth
+                  error={!!fieldErrors[`elig.${sectionKey}.${b}.min_cgpa`]}
+                  helperText={entries[b]?.selected ? (fieldErrors[`elig.${sectionKey}.${b}.min_cgpa`] || '') : ''}
                 />
               </Grid>
               <Grid size={{ xs: 6, sm: 3 }}>
@@ -190,6 +196,8 @@ function ProgramSection({
                   inputProps={{ min: 0, max: 20 }}
                   sx={{ ...fieldSx, '& input': { textAlign: 'center', fontSize: 13 } }}
                   fullWidth
+                  error={!!fieldErrors[`elig.${sectionKey}.${b}.max_backlogs`]}
+                  helperText={entries[b]?.selected ? (fieldErrors[`elig.${sectionKey}.${b}.max_backlogs`] || '') : ''}
                 />
               </Grid>
             </Grid>
@@ -200,7 +208,7 @@ function ProgramSection({
   );
 }
 
-export default function EligibilityTab({ formData, updateForm, onNext, onBack }: Props) {
+export default function EligibilityTab({ formData, updateForm, onNext, onBack, onSaveDraft, fieldErrors = {} }: Props) {
   const [globalCgpa, setGlobalCgpa] = useState('');
   const [globalBacklogs, setGlobalBacklogs] = useState('');
   const [gender, setGender] = useState<string>((formData.gender_filter as string) || 'All');
@@ -268,13 +276,18 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
     applyTo(mba, setMba);
   };
 
+  const buildPatch = () => ({
+    eligibility: { btech, mtech, msc, mba, phd: phdEnabled ? phdDept : null, ma: maEnabled },
+    gender_filter: gender,
+    hs_percent: hsPercent,
+  });
+
   const handleNext = () => {
-    updateForm({
-      eligibility: { btech, mtech, msc, mba, phd: phdEnabled ? phdDept : null, ma: maEnabled },
-      gender_filter: gender,
-      hs_percent: hsPercent,
-    });
-    onNext();
+    onNext(buildPatch());
+  };
+
+  const handleSaveDraft = () => {
+    onSaveDraft?.(buildPatch());
   };
 
   return (
@@ -321,10 +334,10 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
 
       {/* Programme Sections */}
       <SectionHeader title="Eligible Programmes & Branches" subtitle="Select all applicable branches and set per-branch criteria" />
-      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech" branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#7d0000" />
-      <ProgramSection title="M.Tech (GATE)" branches={MTECH_BRANCHES} entries={mtech} onChange={setMtech} color="#7c3aed" />
-      <ProgramSection title="M.Sc / M.Sc.Tech (JAM)" branches={MSC_BRANCHES} entries={msc} onChange={setMsc} color="#0891b2" />
-      <ProgramSection title="MBA (CAT)" branches={MBA_BRANCHES} entries={mba} onChange={setMba} color="#b45309" />
+      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech" sectionKey="btech" fieldErrors={fieldErrors} branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#7d0000" />
+      <ProgramSection title="M.Tech (GATE)" sectionKey="mtech" fieldErrors={fieldErrors} branches={MTECH_BRANCHES} entries={mtech} onChange={setMtech} color="#7c3aed" />
+      <ProgramSection title="M.Sc / M.Sc.Tech (JAM)" sectionKey="msc" fieldErrors={fieldErrors} branches={MSC_BRANCHES} entries={msc} onChange={setMsc} color="#0891b2" />
+      <ProgramSection title="MBA (CAT)" sectionKey="mba" fieldErrors={fieldErrors} branches={MBA_BRANCHES} entries={mba} onChange={setMba} color="#b45309" />
 
       {/* Special Programmes */}
       <SectionHeader title="Additional Programmes" />
@@ -394,19 +407,27 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack }:
       </Grid>
 
       {/* Nav */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
-        <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{
-            borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
-            background: 'linear-gradient(90deg,#7d0000,#4a0000)',
-            boxShadow: '0 4px 14px rgba(30,64,175,0.3)',
-          }}>
-          Save & Continue
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+          {onSaveDraft && (
+            <Button onClick={handleSaveDraft} variant="outlined"
+              sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}>
+              Save draft
+            </Button>
+          )}
+          <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
+            sx={{
+              borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
+              background: 'linear-gradient(90deg,#7d0000,#4a0000)',
+              boxShadow: '0 4px 14px rgba(30,64,175,0.3)',
+            }}>
+            Save & Continue
+          </Button>
+        </Box>
       </Box>
     </Box>
   );

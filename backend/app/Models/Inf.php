@@ -11,6 +11,7 @@ class Inf extends Model
 
     protected $fillable = [
         'company_id',
+        'contact_name',
         'inf_code',
         'recruitment_cycle',
         'designation',
@@ -40,13 +41,18 @@ class Inf extends Model
         'approved_by',
         'rejection_reason',
         'admin_notes',
+        'current_step',
+        'wizard_form_data',
+        'recruiter_self_edit_consumed',
     ];
 
     protected $casts = [
-        'ppo_available' => 'boolean',
-        'start_date'    => 'date',
-        'submitted_at'  => 'datetime',
-        'approved_at'   => 'datetime',
+        'recruiter_self_edit_consumed' => 'boolean',
+        'ppo_available'     => 'boolean',
+        'start_date'        => 'date',
+        'submitted_at'      => 'datetime',
+        'approved_at'       => 'datetime',
+        'wizard_form_data'  => 'array',
     ];
 
     public function company()

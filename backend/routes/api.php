@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\AlumniController;
 use App\Http\Controllers\Api\PdfController;
 use App\Http\Controllers\Api\PdfParseController;
 use App\Http\Controllers\Api\JnfDraftController;
+use App\Http\Controllers\Api\JnfWizardController;
+use App\Http\Controllers\Api\InfWizardController;
 
 Route::get('/pdf/jnf/{id}', [PdfController::class, 'downloadJnf']);
 Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
@@ -50,13 +52,21 @@ Route::prefix('dashboard')->group(function () {
 
 Route::get('/jnfs', [JnfController::class, 'index']);
 Route::post('/jnfs', [JnfController::class, 'store']);
+Route::post('/jnfs/wizard/draft', [JnfWizardController::class, 'store']);
+Route::put('/jnfs/{jnf}/wizard/draft', [JnfWizardController::class, 'update']);
+Route::post('/jnfs/{jnf}/finalize', [JnfController::class, 'finalize']);
 Route::get('/jnfs/{jnf}', [JnfController::class, 'show']);
 Route::put('/jnfs/{jnf}', [JnfController::class, 'update']);
+Route::delete('/jnfs/{jnf}', [JnfController::class, 'destroy']);
 
 Route::get('/infs', [InfController::class, 'index']);
 Route::post('/infs', [InfController::class, 'store']);
+Route::post('/infs/wizard/draft', [InfWizardController::class, 'store']);
+Route::put('/infs/{inf}/wizard/draft', [InfWizardController::class, 'update']);
+Route::post('/infs/{inf}/finalize', [InfController::class, 'finalize']);
 Route::get('/infs/{inf}', [InfController::class, 'show']);
 Route::put('/infs/{inf}', [InfController::class, 'update']);
+Route::delete('/infs/{inf}', [InfController::class, 'destroy']);
 
 Route::prefix('registration')->group(function () {
     Route::post('/send-otp', [RegistrationController::class, 'sendOtp']);

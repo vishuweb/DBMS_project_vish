@@ -15,12 +15,19 @@ import SchoolIcon from '@mui/icons-material/School';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
 import api from '@/lib/api';
+import {
+  buildEligibilityForApi,
+  buildSelectionRoundsFromWizard,
+} from '@/lib/buildJnfApiPayload';
 
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  onNext?: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  infId?: number | null;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const DECLARATIONS = [
@@ -43,6 +50,10 @@ const DECLARATIONS = [
   {
     key: 'nirf',
     text: 'I/We consent to the use of aggregated placement data for NIRF and RTI reporting purposes.',
+  },
+  {
+    key: 'cdc_results',
+    text: 'Results will be shared to CDC and not directly to students.',
   },
 ];
 
@@ -74,7 +85,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
   );
 }
 
-export default function InfDeclarationTab({ formData, updateForm, onBack }: Props) {
+export default function InfDeclarationTab({ formData, updateForm, onBack, infId, onSaveDraft }: Props) {
   const [checks, setChecks] = useState<Record<string, boolean>>(
     Object.fromEntries(DECLARATIONS.map(d => [d.key, false]))
   );
@@ -83,12 +94,13 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
   const [signatoryDate, setSignatoryDate] = useState('');
   const [typedSignature, setTypedSignature] = useState('');
 
-  // Set today's date on client only (avoids SSR hydration mismatch)
   useEffect(() => {
     setSignatoryDate(new Date().toISOString().split('T')[0]);
   }, []);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [mailSent, setMailSent] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -111,7 +123,6 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
     };
     updateForm({ declaration: declarationData });
 
-    // Read company_id from localStorage (stored after login)
     let companyId: number | null = null;
     try {
       const u = JSON.parse(localStorage.getItem('user') || '{}');
@@ -126,59 +137,92 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
 
     const fd: Record<string, unknown> = { ...formData, declaration: declarationData };
 
-    // Map frontend formData fields → backend INF schema
+    if (!String(fd.contact_name ?? '').trim()) {
+      setSubmitError('Contact person name is required. Go back to Internship Profile and fill it in.');
+      setSubmitting(false);
+      return;
+    }
+
+    const selectionObj = fd.selection as Record<string, unknown> | undefined;
+    const roundsFromWizard = buildSelectionRoundsFromWizard(selectionObj);
+    const selectionRounds =
+      Array.isArray(fd.selection_rounds) && (fd.selection_rounds as unknown[]).length > 0
+        ? (fd.selection_rounds as Record<string, unknown>[])
+        : roundsFromWizard;
+
+    const eligibilityPayload =
+      buildEligibilityForApi(fd.eligibility) ?? (fd.eligibility as Record<string, unknown> | null);
+
+    const stip = fd.stipend as Record<string, unknown> | undefined;
+
+    const numOrNull = (v: unknown): number | null => {
+      if (v === '' || v === undefined || v === null) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+
     const payload: Record<string, unknown> = {
-      company_id:          companyId,
-      designation:         fd.designation || fd.job_title || 'N/A', // Using designation directly in InfProfileTab
+      company_id: companyId,
+      contact_name: String(fd.contact_name ?? '').trim(),
+      designation: fd.designation || fd.job_title || 'N/A',
       department_function: fd.domain || 'N/A',
-      internship_type:     fd.internship_type || 'Summer',
-      duration_weeks:      fd.duration_weeks ? Number(fd.duration_weeks) : null,
-      start_date:          fd.start_date || null,
-      recruitment_cycle:   '2024-25',
-      job_description:     fd.job_description ?? '',
-      responsibilities:    fd.responsibilities ?? '',
-      skills_required:     Array.isArray(fd.skills)
-                             ? (fd.skills as string[]).join(', ')
-                             : (fd.skills ?? ''),
-      location_type:       (() => {
+      internship_type: fd.internship_type || 'Summer',
+      duration_weeks: fd.duration_weeks ? Number(fd.duration_weeks) : null,
+      start_date: fd.start_date || null,
+      recruitment_cycle: '2024-25',
+      job_description: fd.job_description ?? '',
+      responsibilities: fd.responsibilities ?? '',
+      skills_required: Array.isArray(fd.skills)
+        ? (fd.skills as string[]).join(', ')
+        : (fd.skills ?? ''),
+      location_type: (() => {
         const m = ((fd.location_mode as string) || 'Onsite').toLowerCase();
         if (m === 'onsite') return 'in_office';
         if (m === 'remote') return 'remote';
         if (m === 'hybrid') return 'hybrid';
         return 'in_office';
       })(),
-      location_text:       fd.place_of_posting ?? '',
-      min_recruits:        fd.min_hires ? Number(fd.min_hires) : null,
-      max_recruits:        fd.expected_hires ? Number(fd.expected_hires) : null,
-      
-      // Stipend mappings
-      currency_type:       (fd.stipend as any)?.currency ?? 'INR (₹)',
-      stipend_monthly:     (fd.stipend as any)?.stipend_monthly ? Number((fd.stipend as any)?.stipend_monthly) : null,
-      stipend_breakup:     (fd.stipend as any)?.stipend_breakup ?? null,
-      ppo_available:       (fd.stipend as any)?.ppo_available ?? false,
-      ppo_details:         (fd.stipend as any)?.ppo_details ?? null,
-      ppo_ctc:             (fd.stipend as any)?.ppo_ctc ? Number((fd.stipend as any)?.ppo_ctc) : null,
-
-      additional_details:  fd.additional_info ?? null,
-      status:              'submitted',
-      // Nested relations
-      eligibility:         fd.eligibility ?? null,
-      allowed_genders:     [fd.gender_filter ?? 'All'],
-      allowed_programs:    fd.allowed_programs ?? [],
-      selection_rounds:    fd.selection_rounds ?? [],
+      location_text: fd.place_of_posting ?? '',
+      min_recruits: numOrNull(fd.min_hires),
+      max_recruits: numOrNull(fd.expected_hires),
+      currency_type: (stip?.currency as string) ?? 'INR (₹)',
+      stipend_monthly: stip?.stipend_monthly ? Number(stip.stipend_monthly) : null,
+      stipend_breakup: stip?.stipend_breakup ?? null,
+      ppo_available: stip?.ppo_available ?? false,
+      ppo_details: stip?.ppo_details ?? null,
+      ppo_ctc: stip?.ppo_ctc ? Number(stip.ppo_ctc) : null,
+      additional_details: fd.additional_info ?? null,
+      status: 'submitted',
+      eligibility: eligibilityPayload,
+      allowed_genders: [fd.gender_filter ?? 'All'],
+      allowed_programs: Array.isArray(fd.allowed_programs) ? fd.allowed_programs : [],
+      selection_rounds: selectionRounds,
+      wizard_form_data: fd,
     };
 
     try {
-      await api.post('/infs', payload);
+      let mailOk = false;
+      if (infId) {
+        const res = await api.post(`/infs/${infId}/finalize`, payload);
+        mailOk = res.data?.mail_sent === true;
+      } else {
+        const res = await api.post('/infs', payload);
+        mailOk = res.data?.mail_sent === true;
+      }
+      setMailSent(mailOk);
       setSubmitting(false);
       setSubmitted(true);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string; error?: string; errors?: Record<string, string[]> } } };
-      let errorMsg = axiosErr?.response?.data?.message ?? axiosErr?.response?.data?.error ?? 'Submission failed. Please try again.';
-      
-      const validationErrs = axiosErr?.response?.data?.errors;
+      const data = axiosErr?.response?.data;
+      let errorMsg =
+        data?.error
+          ? `${data?.message ?? 'Error'}: ${data.error}`
+          : (data?.message ?? 'Submission failed. Please try again.');
+
+      const validationErrs = data?.errors;
       if (validationErrs) {
-        errorMsg += " - " + Object.values(validationErrs).flat().join(' | ');
+        errorMsg += ' — ' + Object.values(validationErrs).flat().join(' | ');
       }
 
       setSubmitError(errorMsg);
@@ -202,16 +246,26 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
           INF Submitted Successfully!
         </Typography>
         <Typography color="text.secondary" mb={3} sx={{ maxWidth: 460, mx: 'auto' }}>
-          Your Internship Notification Form has been submitted. A confirmation email will be sent to your registered address.
-          The CDC team will review and revert within 2–3 working days.
+          Your Internship Notification Form has been submitted. The CDC team will review and revert within 2–3 working days.
         </Typography>
-        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 1 }}>
           <Chip
             icon={<CheckCircleIcon />}
             label="Submission confirmed"
             sx={{ bgcolor: '#dcfce7', color: '#16a34a', fontWeight: 700, px: 1 }}
           />
-          <Chip label="Email notification sent" sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 600, px: 1 }} />
+          {mailSent ? (
+            <Chip
+              icon={<CheckCircleIcon />}
+              label="Confirmation email sent to company official email"
+              sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontWeight: 600, px: 1 }}
+            />
+          ) : (
+            <Chip
+              label="Email not sent — check Profile (Official Email) and server mail settings"
+              sx={{ bgcolor: '#fef3c7', color: '#92400e', fontWeight: 600, px: 1 }}
+            />
+          )}
         </Box>
         <Button
           variant="contained" href="/dashboard"
@@ -229,7 +283,6 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
 
   return (
     <Box>
-      {/* Preview */}
       <SectionHeader title="Preview Your Submission" subtitle="Review all sections before final declaration" />
       <Paper elevation={0} sx={{ border: '1px solid rgba(0,0,0,0.08)', borderRadius: '16px', overflow: 'hidden', mb: 3 }}>
         <Box
@@ -274,7 +327,6 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         </Collapse>
       </Paper>
 
-      {/* Declarations */}
       <SectionHeader title="Declarations & Consent" subtitle="All declarations must be accepted before submission" />
       <Box sx={{ mb: 3 }}>
         {DECLARATIONS.map((d, i) => (
@@ -314,7 +366,6 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         </Alert>
       )}
 
-      {/* Self-Declaration */}
       <SectionHeader title="Authorised Signatory Details" subtitle="Self-declaration by the authorised representative" />
       <Paper elevation={0} sx={{
         border: '1px solid rgba(0,0,0,0.1)', borderRadius: '16px', p: 3, mb: 3,
@@ -363,7 +414,6 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         )}
       </Paper>
 
-      {/* Policy */}
       <Alert severity="info" icon={<GavelIcon />} sx={{ borderRadius: '10px', mb: 3, fontSize: 13 }}>
         By submitting this form you agree to our{' '}
         <Box component="a" href="#" sx={{ color: '#7d0000', fontWeight: 700, cursor: 'pointer' }}>Recruiter Policy</Box>
@@ -372,37 +422,54 @@ export default function InfDeclarationTab({ formData, updateForm, onBack }: Prop
         Data shared with NIRF/RTI agencies will be anonymized and aggregated.
       </Alert>
 
-      {/* Submission Error */}
       {submitError && (
         <Alert severity="error" sx={{ borderRadius: '10px', mb: 3, fontSize: 13 }}>
           {submitError}
         </Alert>
       )}
 
-      {/* Nav */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
-        <Tooltip title={!canSubmit ? 'Accept all declarations and fill signatory details first' : ''} arrow>
-          <span>
+        <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
+          {onSaveDraft && (
             <Button
-              onClick={handleSubmit}
-              disabled={!canSubmit || submitting}
-              variant="contained"
-              startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
-              sx={{
-                borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
-                background: canSubmit ? 'linear-gradient(90deg,#16a34a,#22c55e)' : undefined,
-                boxShadow: canSubmit ? '0 4px 14px rgba(22,163,74,0.3)' : undefined,
-                '&:hover': canSubmit ? { background: 'linear-gradient(90deg,#15803d,#16a34a)' } : {},
-              }}
+              onClick={() => onSaveDraft({
+                declaration: {
+                  checks,
+                  signatory_name: signatoryName,
+                  signatory_designation: signatoryDesignation,
+                  signatory_date: signatoryDate,
+                  typed_signature: typedSignature,
+                },
+              })}
+              variant="outlined"
+              sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}
             >
-              {submitting ? 'Submitting INF…' : 'Submit INF'}
+              Save draft
             </Button>
-          </span>
-        </Tooltip>
+          )}
+          <Tooltip title={!canSubmit ? 'Accept all declarations and fill signatory details first' : ''} arrow>
+            <span>
+              <Button
+                onClick={handleSubmit}
+                disabled={!canSubmit || submitting}
+                variant="contained"
+                startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
+                sx={{
+                  borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
+                  background: canSubmit ? 'linear-gradient(90deg,#16a34a,#22c55e)' : undefined,
+                  boxShadow: canSubmit ? '0 4px 14px rgba(22,163,74,0.3)' : undefined,
+                  '&:hover': canSubmit ? { background: 'linear-gradient(90deg,#15803d,#16a34a)' } : {},
+                }}
+              >
+                {submitting ? 'Submitting INF…' : 'Submit INF'}
+              </Button>
+            </span>
+          </Tooltip>
+        </Box>
       </Box>
     </Box>
   );

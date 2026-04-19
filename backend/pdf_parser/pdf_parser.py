@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 """
 PDF Parser for JNF/INF Auto-Fill
 Uses pypdf to extract selectable text, then runs regex pattern matching
@@ -13,8 +15,17 @@ Output: one JSON object on stdout
 import sys
 import json
 import re
+import warnings
 
-from pypdf import PdfReader
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+try:
+    from pypdf import PdfReader
+except ImportError:
+    print(json.dumps({
+        "error": "Python package 'pypdf' is not installed. From the backend folder run: pip install -r pdf_parser/requirements.txt",
+    }))
+    sys.exit(1)
 
 
 # ---------------------------------------------------------------------------
@@ -367,14 +378,28 @@ def parse_inf(text: str) -> dict:
     if v:
         data["min_hires"] = v
 
-    # Stipend
+    # Stipend — nested object matches frontend StipendTab / wizard state
     for pat in [
         r'(?:stipend|monthly\s+(?:stipend|pay|salary))\s*[:/]\s*(?:INR|₹|USD|\$)?\s*([\d,. ]+)',
         r'(?:INR|₹)\s*([\d,. ]+)\s*(?:per\s+month|pm|/\s*month)',
     ]:
         v = _find(pat, text)
         if v:
-            data["stipend"] = _clean_number(v)
+            amt = _clean_number(v)
+            cur = "USD ($)" if re.search(r'USD|\$', text) else ("EUR (€)" if re.search(r'EUR|€', text) else "INR (₹)")
+            data["stipend"] = {
+                "currency": cur,
+                "same_for_all": True,
+                "rows": {
+                    "all": {"monthly_stipend": amt, "total_stipend": ""},
+                    "UG (B.Tech/Dual)": {"monthly_stipend": amt, "total_stipend": ""},
+                },
+                "stipend_monthly": amt,
+                "stipend_breakup": "",
+                "ppo_available": False,
+                "ppo_details": "",
+                "ppo_ctc": "",
+            }
             break
 
     # Description

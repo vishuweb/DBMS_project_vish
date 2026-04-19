@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -10,6 +10,7 @@ import {
   Divider,
   Button,
   Skeleton,
+  Alert,
   Avatar,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -26,81 +27,13 @@ import SecurityIcon from '@mui/icons-material/Security';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
-
-// Mock fallback for a single JNF
-const MOCK_JNF = {
-  id: 1,
-  jnf_code: 'JNF-2024-001',
-  designation: 'Software Engineer',
-  department_function: 'Engineering',
-  recruitment_cycle: '2024-25',
-  job_description: 'We are looking for a talented Software Engineer to join our growing team. You will work on distributed systems, backend services, and APIs that power our core product.',
-  responsibilities: '- Design and develop high-quality software solutions\n- Collaborate with cross-functional teams\n- Participate in code reviews and technical discussions\n- Mentor junior developers',
-  skills_required: 'Python, Java, React, Node.js, SQL, REST APIs, Microservices, Docker',
-  location_type: 'hybrid',
-  location_text: 'Bangalore / Remote',
-  min_recruits: 5,
-  max_recruits: 10,
-  joining_date: '2024-07-01',
-  currency_type: 'INR',
-  bond_required: false,
-  bond_duration_months: null,
-  bond_details: null,
-  additional_details: 'Accommodation assistance available for outstation candidates.',
-  status: 'approved',
-  submitted_at: '2024-03-10T10:00:00Z',
-  approved_at: '2024-03-18T14:30:00Z',
-  rejection_reason: null,
-  admin_notes: 'Strong application. Fast-tracked for approval.',
-  company: {
-    id: 1,
-    company_name: 'TechCorp Solutions',
-    industry: 'IT Services',
-    website: 'https://techcorp.example.com',
-    city: 'Bangalore',
-    country: 'India',
-    about_company: 'TechCorp Solutions is a leading IT services company with 10,000+ employees globally.',
-  },
-  eligibility_rule: {
-    min_cgpa: 7.5,
-    max_backlogs_allowed: 0,
-    active_backlogs_allowed: false,
-    min_class_10_percent: 75,
-    min_class_12_percent: 75,
-    additional_text: 'Only candidates with no active backlogs will be considered.',
-  },
-  allowed_genders: [{ gender: 'male' }, { gender: 'female' }],
-  allowed_programs: [
-    {
-      id: 1,
-      program_department_map: { display_name: 'B.Tech - Computer Science' },
-      salary_detail: { ctc_per_annum: 1800000, base_salary_per_annum: 1200000, one_time_bonus: 150000 },
-    },
-    {
-      id: 2,
-      program_department_map: { display_name: 'B.Tech - Electronics' },
-      salary_detail: { ctc_per_annum: 1600000, base_salary_per_annum: 1100000, one_time_bonus: 100000 },
-    },
-    {
-      id: 3,
-      program_department_map: { display_name: 'M.Tech - Computer Science' },
-      salary_detail: { ctc_per_annum: 2200000, base_salary_per_annum: 1500000, one_time_bonus: 200000 },
-    },
-  ],
-  selection_rounds: [
-    { id: 1, round_order: 1, round_type: 'Online Test', mode: 'online', description: 'Aptitude + Coding Test', duration_minutes: 90, is_elimination_round: true },
-    { id: 2, round_order: 2, round_type: 'Technical Interview', mode: 'virtual', description: 'Data Structures, System Design', duration_minutes: 60, is_elimination_round: true },
-    { id: 3, round_order: 3, round_type: 'HR Interview', mode: 'virtual', description: 'Cultural fit and experience', duration_minutes: 30, is_elimination_round: false },
-  ],
-  approval_history: [
-    { id: 1, action: 'submitted', actor_name: 'Company User', notes: 'JNF submitted for review', created_at: '2024-03-10T10:00:00Z' },
-    { id: 2, action: 'under_review', actor_name: 'Admin', notes: 'Application under review by placement cell', created_at: '2024-03-12T09:00:00Z' },
-    { id: 3, action: 'approved', actor_name: 'Dr. Placement Admin', notes: 'Strong application. Fast-tracked for approval.', created_at: '2024-03-18T14:30:00Z' },
-  ],
-};
+import { isStoredAdmin } from '@/lib/dashboardRole';
+import { formatIstDateTime } from '@/lib/formatIst';
+import EligibilityWizardDisplay from '@/components/shared/EligibilityWizardDisplay';
 
 const formatLPA = (val: number | null) => {
   if (!val) return '—';
@@ -129,11 +62,17 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function JnfDetailPage({ params }: { params: any }) {
+  const router = useRouter();
   // Safe unwrapping that works in both raw object (Next 14) and Promise (Next 15)
   const resolvedParams = params instanceof Promise ? params : Promise.resolve(params);
   const [id, setId] = useState<string | null>(null);
   const [jnf, setJnf] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isStoredAdmin()) router.replace('/dashboard/admin');
+  }, [router]);
 
   useEffect(() => {
     resolvedParams.then((p) => {
@@ -141,21 +80,28 @@ export default function JnfDetailPage({ params }: { params: any }) {
     });
   }, [params]);
 
-  useEffect(() => {
+  const loadJnf = useCallback(async () => {
     if (!id) return;
-    const fetchJnf = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(`/jnfs/${id}`);
-        setJnf(res.data);
-      } catch {
-        setJnf(MOCK_JNF);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchJnf();
+    setLoading(true);
+    setFetchError(null);
+    try {
+      const res = await api.get(`/jnfs/${id}`);
+      setJnf(res.data);
+    } catch (e: unknown) {
+      setJnf(null);
+      const msg =
+        typeof e === 'object' && e !== null && 'response' in e
+          ? (e as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      setFetchError(msg || 'Could not load this JNF. Check your connection or try again.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    loadJnf();
+  }, [loadJnf]);
 
   if (loading || !id) {
     return (
@@ -169,6 +115,24 @@ export default function JnfDetailPage({ params }: { params: any }) {
               </Grid>
             ))}
           </Grid>
+        </Box>
+      </DashboardLayout>
+    );
+  }
+
+  if (!loading && id && !jnf && fetchError) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 560 }}>
+          <Button component={Link} href="/dashboard" startIcon={<ArrowBackIcon />} sx={{ color: 'text.secondary', mb: 2 }}>
+            Back to Dashboard
+          </Button>
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {fetchError}
+          </Alert>
+          <Button variant="contained" onClick={() => void loadJnf()}>
+            Retry
+          </Button>
         </Box>
       </DashboardLayout>
     );
@@ -237,9 +201,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                   SUBMITTED
                 </Typography>
                 <Typography variant="body2" fontWeight={700} fontSize={13}>
-                  {jnf.submitted_at
-                    ? new Date(jnf.submitted_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                    : 'Not submitted'}
+                  {jnf.submitted_at ? formatIstDateTime(jnf.submitted_at) : 'Not submitted'}
                 </Typography>
               </Box>
             </Box>
@@ -457,13 +419,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                   <InfoRow label="Active Backlogs" value={jnf.eligibility_rule.active_backlogs_allowed ? 'Allowed' : 'Not Allowed'} />
                   <InfoRow label="Min 10th %" value={jnf.eligibility_rule.min_class_10_percent ? `${jnf.eligibility_rule.min_class_10_percent}%` : null} />
                   <InfoRow label="Min 12th %" value={jnf.eligibility_rule.min_class_12_percent ? `${jnf.eligibility_rule.min_class_12_percent}%` : null} />
-                  {jnf.eligibility_rule.additional_text && (
-                    <Box sx={{ mt: 2, p: 1.5, bgcolor: '#fefce8', borderRadius: '8px', border: '1px solid #fde68a' }}>
-                      <Typography variant="body2" fontSize={12} color="#92400e">
-                        {jnf.eligibility_rule.additional_text}
-                      </Typography>
-                    </Box>
-                  )}
+                  <EligibilityWizardDisplay additionalText={jnf.eligibility_rule.additional_text} />
                 </>
               ) : <Typography variant="body2" color="text.secondary">No eligibility criteria set.</Typography>}
 
@@ -535,7 +491,7 @@ export default function JnfDetailPage({ params }: { params: any }) {
                       </Typography>
                       <Typography variant="caption" color="text.secondary" display="block">
                         {event.actionBy?.name || event.actor_name || `User #${event.action_by_user_id || '?'}`} &nbsp;·&nbsp;{' '}
-                        {(event.action_at || event.created_at) ? new Date(event.action_at || event.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                        {(event.action_at || event.created_at) ? formatIstDateTime(event.action_at || event.created_at) : ''}
                       </Typography>
                       {(event.remarks || event.notes) && (
                         <Typography variant="body2" fontSize={12} color="text.secondary" mt={0.2}>

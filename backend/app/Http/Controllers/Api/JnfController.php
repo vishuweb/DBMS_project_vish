@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreJnfRequest;
 use App\Http\Requests\UpdateJnfRequest;
+use Illuminate\Http\Request;
+use App\Models\Company;
 use App\Models\Jnf;
 use App\Models\EligibilityRule;
 use App\Models\JnfAllowedGender;
@@ -12,11 +14,48 @@ use App\Models\JnfAllowedProgram;
 use App\Models\JnfSalaryDetail;
 use App\Models\SelectionRound;
 use App\Models\ApprovalHistory;
+use App\Models\User;
+use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class JnfController extends Controller
 {
+    /**
+     * Next available JNF-{YEAR}-{seq} code. Uses max existing seq for the year, then increments until unique.
+     * Pass $ignoreJnfId when updating a row that may already hold a placeholder code.
+     */
+    protected function nextUniqueJnfCode(?int $ignoreJnfId = null): string
+    {
+        $year = date('Y');
+        $prefix = 'JNF-'.$year.'-';
+
+        $codes = Jnf::query()
+            ->whereNotNull('jnf_code')
+            ->where('jnf_code', 'like', $prefix.'%')
+            ->pluck('jnf_code');
+
+        $maxSeq = 0;
+        foreach ($codes as $code) {
+            if (preg_match('/^JNF-\d{4}-(\d{3})$/', (string) $code, $m)) {
+                $maxSeq = max($maxSeq, (int) $m[1]);
+            }
+        }
+
+        $seq = $maxSeq + 1;
+        $candidate = sprintf('JNF-%s-%03d', $year, $seq);
+        while (Jnf::where('jnf_code', $candidate)
+            ->when($ignoreJnfId, fn ($q) => $q->where('id', '!=', $ignoreJnfId))
+            ->exists()) {
+            $seq++;
+            $candidate = sprintf('JNF-%s-%03d', $year, $seq);
+        }
+
+        return $candidate;
+    }
+
     public function index(): JsonResponse
     {
         $jnfs = Jnf::with('company')->latest()->get();
@@ -28,11 +67,9 @@ class JnfController extends Controller
     {
         $validated = $request->validated();
 
-        // Auto-generate JNF code if not provided
+        // Auto-generate JNF code if not provided (must be globally unique)
         if (empty($validated['jnf_code'])) {
-            $year     = date('Y');
-            $count    = Jnf::whereYear('created_at', $year)->count() + 1;
-            $validated['jnf_code'] = sprintf('JNF-%s-%03d', $year, $count);
+            $validated['jnf_code'] = $this->nextUniqueJnfCode();
         }
 
         // Set default status
@@ -43,73 +80,18 @@ class JnfController extends Controller
         try {
             $jnf = Jnf::create($validated);
 
-            // --- Eligibility Rule ---
-            $eligibility = $request->input('eligibility');
-            if (is_array($eligibility)) {
-                EligibilityRule::create(array_merge(
-                    $eligibility,
-                    ['jnf_id' => $jnf->id]
-                ));
-            }
-
-            // --- Allowed Genders ---
-            $allowedGenders = $request->input('allowed_genders');
-            if (is_array($allowedGenders)) {
-                foreach ($allowedGenders as $gender) {
-                    JnfAllowedGender::create([
-                        'jnf_id'      => $jnf->id,
-                        'gender_code' => is_array($gender) ? ($gender['gender_code'] ?? 'All') : $gender,
-                    ]);
-                }
-            }
-
-            // --- Allowed Programs + Salary Details ---
-            $allowedPrograms = $request->input('allowed_programs');
-            if (is_array($allowedPrograms)) {
-                foreach ($allowedPrograms as $prog) {
-                    if (!is_array($prog)) continue;
-                    $programRow = JnfAllowedProgram::create([
-                        'jnf_id'                   => $jnf->id,
-                        'program_department_map_id' => $prog['program_department_map_id'] ?? null,
-                        'display_name'              => $prog['display_name'] ?? null,
-                    ]);
-
-                    if (!empty($prog['salary']) && is_array($prog['salary'])) {
-                        JnfSalaryDetail::create(array_merge(
-                            $prog['salary'],
-                            ['jnf_allowed_program_id' => $programRow->id]
-                        ));
-                    }
-                }
-            }
-
-            // --- Selection Rounds ---
-            $selectionRounds = $request->input('selection_rounds');
-            if (is_array($selectionRounds)) {
-                foreach ($selectionRounds as $idx => $round) {
-                    if (!is_array($round)) continue;
-                    SelectionRound::create(array_merge($round, [
-                        'jnf_id'      => $jnf->id,
-                        'round_order' => $idx + 1,
-                    ]));
-                }
-            }
-
-            // --- Approval History ---
-            ApprovalHistory::create([
-                'jnf_id'            => $jnf->id,
-                'action_by_user_id' => auth()->id() ?? 1,
-                'old_status'        => null,
-                'new_status'        => 'submitted',
-                'remarks'           => 'JNF submitted for review',
-                'action_at'         => now(),
-            ]);
+            $this->createJnfChildRecords($jnf, $request);
+            $this->createInitialApprovalHistory($jnf);
 
             DB::commit();
 
+            $jnf->refresh();
+            $mailSent = $this->sendJnfSubmittedConfirmationMail($jnf);
+
             return response()->json([
-                'message' => 'JNF created successfully',
-                'data'    => $jnf,
+                'message'   => 'JNF created successfully',
+                'data'      => $jnf,
+                'mail_sent' => $mailSent,
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -121,16 +103,25 @@ class JnfController extends Controller
         }
     }
 
-    public function show(Jnf $jnf): JsonResponse
+    public function show(Request $request, Jnf $jnf): JsonResponse
     {
+        // Lightweight payload for multi-step wizard resume — avoids eager-loading
+        // child tables that may be missing in partially migrated databases.
+        if ($request->boolean('wizard')) {
+            $jnf->load('company');
+
+            return response()->json($jnf);
+        }
+
         $jnf->load([
             'company',
             'eligibilityRule',
             'allowedGenders',
             'allowedPrograms.salaryDetail',
+            'allowedPrograms.programDepartmentMap',
             'selectionRounds',
             'attachments',
-            'approvalHistory',
+            'approvalHistory.actionBy',
         ]);
 
         return response()->json($jnf);
@@ -144,5 +135,291 @@ class JnfController extends Controller
             'message' => 'JNF updated successfully',
             'data'    => $jnf,
         ]);
+    }
+
+    /**
+     * Turn a draft JNF into a submitted one (same payload as POST /jnfs).
+     * POST /api/jnfs/{jnf}/finalize
+     */
+    public function finalize(StoreJnfRequest $request, Jnf $jnf): JsonResponse
+    {
+        if ((int) $request->input('company_id') !== (int) $jnf->company_id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $canFinalize = match (true) {
+            $jnf->status === 'draft' => true,
+            $jnf->status === 'reverted' => true,
+            $jnf->status === 'submitted' && ! $jnf->recruiter_self_edit_consumed => true,
+            default => false,
+        };
+
+        if (! $canFinalize) {
+            return response()->json([
+                'message' => 'This JNF cannot be edited or submitted. It may already have used the allowed revision, or is not in an editable state.',
+            ], 422);
+        }
+
+        $prevStatus = $jnf->status;
+
+        $validated = $request->validated();
+
+        if (empty($validated['jnf_code'])) {
+            $validated['jnf_code'] = $jnf->jnf_code ?: $this->nextUniqueJnfCode($jnf->id);
+        }
+
+        $validated['status'] = 'submitted';
+        $validated['submitted_at'] = now();
+        $snapshot = $request->input('wizard_form_data');
+        $validated['wizard_form_data'] = is_array($snapshot) ? $snapshot : $jnf->wizard_form_data;
+        $validated['current_step'] = 4;
+        if ($prevStatus === 'reverted') {
+            $validated['rejection_reason'] = null;
+        }
+
+        if ($prevStatus === 'draft') {
+            $validated['recruiter_self_edit_consumed'] = false;
+        } elseif ($prevStatus === 'submitted') {
+            $validated['recruiter_self_edit_consumed'] = true;
+        } elseif ($prevStatus === 'reverted') {
+            $validated['recruiter_self_edit_consumed'] = true;
+        }
+
+        DB::beginTransaction();
+        try {
+            $this->deleteJnfChildRecords($jnf);
+
+            $jnf->update($validated);
+            $jnf->refresh();
+
+            $this->createJnfChildRecords($jnf, $request);
+
+            $remarks = match ($prevStatus) {
+                'reverted' => 'JNF resubmitted after CDC feedback',
+                'submitted' => 'JNF revised by recruiter (one allowed edit after initial submit)',
+                default => 'JNF submitted for review',
+            };
+
+            ApprovalHistory::create([
+                'jnf_id'            => $jnf->id,
+                'action_by_user_id' => $this->resolveActionByUserIdForJnf($jnf),
+                'old_status'        => $prevStatus,
+                'new_status'        => 'submitted',
+                'remarks'           => $remarks,
+                'action_at'         => now(),
+            ]);
+
+            DB::commit();
+
+            $fresh = $jnf->fresh()->load(['company']);
+            $mailSent = false;
+            if (in_array($prevStatus, ['draft', 'reverted'], true)) {
+                $mailSent = $this->sendJnfSubmittedConfirmationMail($fresh);
+            }
+
+            return response()->json([
+                'message'   => 'JNF submitted successfully',
+                'data'      => $fresh,
+                'mail_sent' => $mailSent,
+            ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('JNF Finalize Failed: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Failed to submit JNF',
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete a company-owned JNF (draft, submitted, or rejected — not approved).
+     * DELETE /api/jnfs/{jnf}?company_id=
+     */
+    public function destroy(Request $request, Jnf $jnf): JsonResponse
+    {
+        $request->validate([
+            'company_id' => 'required|integer|exists:companies,id',
+        ]);
+
+        if ((int) $request->input('company_id') !== (int) $jnf->company_id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        if ($jnf->status === 'approved') {
+            return response()->json([
+                'message' => 'Approved JNFs cannot be deleted. Please contact CDC if you need changes.',
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $this->deleteJnfChildRecords($jnf);
+            $jnf->approvalHistory()->delete();
+            if (Schema::hasTable('jnf_attachments')) {
+                $jnf->attachments()->delete();
+            }
+            $jnf->delete();
+
+            DB::commit();
+
+            return response()->json(['message' => 'JNF deleted successfully.'], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('JNF Delete Failed: '.$e->getMessage());
+
+            return response()->json([
+                'message' => 'Failed to delete JNF',
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Sends confirmation to the company's official_email (see Profile).
+     */
+    protected function sendJnfSubmittedConfirmationMail(Jnf $jnf): bool
+    {
+        try {
+            $company = Company::find($jnf->company_id);
+            $to = $company?->official_email;
+            if (! $to || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                Log::info('JNF confirmation mail skipped: invalid or missing official_email for company '.$jnf->company_id);
+
+                return false;
+            }
+
+            $code = $jnf->jnf_code ?? ('#'.$jnf->id);
+            $designation = $jnf->designation ?? 'your opening';
+
+            app(GlobalMailService::class)->send(
+                $to,
+                "JNF submitted — {$code}",
+                "Dear recruiter,\n\n".
+                "This confirms that your Job Notification Form ({$code}) for «{$designation}» was submitted successfully to the CDC, IIT (ISM) Dhanbad.\n\n".
+                "The placement team will review your form and respond within 2–3 working days.\n\n".
+                "— CDC Portal, IIT (ISM) Dhanbad\n"
+            );
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('JNF confirmation mail failed: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    protected function deleteJnfChildRecords(Jnf $jnf): void
+    {
+        $jnf->load(['eligibilityRule', 'allowedPrograms.salaryDetail']);
+
+        if ($jnf->eligibilityRule) {
+            $jnf->eligibilityRule->delete();
+        }
+
+        foreach ($jnf->allowedPrograms as $prog) {
+            if ($prog->salaryDetail) {
+                $prog->salaryDetail->delete();
+            }
+            $prog->delete();
+        }
+
+        $jnf->allowedGenders()->delete();
+        $jnf->selectionRounds()->delete();
+    }
+
+    protected function createJnfChildRecords(Jnf $jnf, Request $request): void
+    {
+        $eligibility = $request->input('eligibility');
+        if (is_array($eligibility)) {
+            EligibilityRule::create(array_merge(
+                $eligibility,
+                ['jnf_id' => $jnf->id]
+            ));
+        }
+
+        $allowedGenders = $request->input('allowed_genders');
+        if (is_array($allowedGenders)) {
+            foreach ($allowedGenders as $gender) {
+                JnfAllowedGender::create([
+                    'jnf_id'      => $jnf->id,
+                    'gender_code' => is_array($gender) ? ($gender['gender_code'] ?? 'All') : $gender,
+                ]);
+            }
+        }
+
+        $allowedPrograms = $request->input('allowed_programs');
+        if (is_array($allowedPrograms)) {
+            foreach ($allowedPrograms as $prog) {
+                if (! is_array($prog)) {
+                    continue;
+                }
+                $mapId = $prog['program_department_map_id'] ?? null;
+                if (! $mapId) {
+                    continue;
+                }
+
+                $programRow = JnfAllowedProgram::create([
+                    'jnf_id'                    => $jnf->id,
+                    'program_department_map_id' => $mapId,
+                ]);
+
+                if (! empty($prog['salary']) && is_array($prog['salary'])) {
+                    JnfSalaryDetail::create(array_merge(
+                        $prog['salary'],
+                        ['jnf_allowed_program_id' => $programRow->id]
+                    ));
+                }
+            }
+        }
+
+        $selectionRounds = $request->input('selection_rounds');
+        if (is_array($selectionRounds)) {
+            foreach ($selectionRounds as $idx => $round) {
+                if (! is_array($round)) {
+                    continue;
+                }
+                SelectionRound::create(array_merge($round, [
+                    'jnf_id'      => $jnf->id,
+                    'round_order' => $idx + 1,
+                ]));
+            }
+        }
+    }
+
+    protected function createInitialApprovalHistory(Jnf $jnf): void
+    {
+        ApprovalHistory::create([
+            'jnf_id'            => $jnf->id,
+            'action_by_user_id' => $this->resolveActionByUserIdForJnf($jnf),
+            'old_status'        => null,
+            'new_status'        => 'submitted',
+            'remarks'           => 'JNF submitted for review',
+            'action_at'         => now(),
+        ]);
+    }
+
+    /**
+     * API routes are not token-authenticated; use the company owner's user id for FK to users.
+     */
+    protected function resolveActionByUserIdForJnf(Jnf $jnf): int
+    {
+        $fromCompany = Company::whereKey($jnf->company_id)->value('user_id');
+        if ($fromCompany && User::whereKey($fromCompany)->exists()) {
+            return (int) $fromCompany;
+        }
+
+        $authId = auth()->id();
+        if ($authId && User::whereKey($authId)->exists()) {
+            return (int) $authId;
+        }
+
+        $first = User::query()->orderBy('id')->value('id');
+        if ($first) {
+            return (int) $first;
+        }
+
+        throw new \RuntimeException('Cannot record approval history: no matching user in database.');
     }
 }

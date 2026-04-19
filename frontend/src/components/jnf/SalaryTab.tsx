@@ -6,14 +6,17 @@ import {
   FormControl, InputLabel, Select, MenuItem, Switch, Collapse,
   Table, TableHead, TableBody, TableRow, TableCell,
   InputAdornment,
+  FormHelperText,
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  onNext: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const CURRENCIES = ['INR (₹)', 'USD ($)', 'EUR (€)'];
@@ -51,7 +54,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 
 interface SalaryRow { ctc: string; base: string; takehome: string; }
 
-export default function SalaryTab({ formData, updateForm, onNext, onBack }: Props) {
+export default function SalaryTab({ formData, updateForm, onNext, onBack, onSaveDraft, fieldErrors = {} }: Props) {
   const { salary } = formData as any;
 
   const [currency, setCurrency] = useState<string>(salary?.currency || (formData.currency as string) || 'INR (₹)');
@@ -102,6 +105,9 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
 
   const sym = CURRENCY_SYMBOL[currency] || '₹';
 
+  const rowFieldError = (prog: string, field: 'ctc' | 'base' | 'takehome') =>
+    fieldErrors[`salary.row.${prog}.${field}`] || '';
+
   const updateRow = (prog: string, field: keyof SalaryRow, val: string) => {
     setRows(prev => ({ ...prev, [prog]: { ...prev[prog], [field]: val } }));
   };
@@ -110,17 +116,22 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
     setBonuses(prev => ({ ...prev, [key]: { ...prev[key], [field]: val } }));
   };
 
+  const buildPatch = () => ({
+    salary: {
+      currency, same_for_all: sameForAll,
+      rows: sameForAll ? { all: rows['UG (B.Tech/Dual)'] } : rows,
+      bonuses, gross_salary: grossSalary, ctc_breakup: ctcBreakup,
+      bond_amount: bondAmount, bond_duration: bondDuration, deductions,
+      esops: esops ? { details: esopDetails, vest_period: vestPeriod } : null,
+    },
+  });
+
   const handleNext = () => {
-    updateForm({
-      salary: {
-        currency, same_for_all: sameForAll,
-        rows: sameForAll ? { all: rows['UG (B.Tech/Dual)'] } : rows,
-        bonuses, gross_salary: grossSalary, ctc_breakup: ctcBreakup,
-        bond_amount: bondAmount, bond_duration: bondDuration, deductions,
-        esops: esops ? { details: esopDetails, vest_period: vestPeriod } : null,
-      },
-    });
-    onNext();
+    onNext(buildPatch());
+  };
+
+  const handleSaveDraft = () => {
+    onSaveDraft?.(buildPatch());
   };
 
   return (
@@ -129,11 +140,12 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
       <SectionHeader title="Salary Structure Settings" />
       <Grid container spacing={2} alignItems="center" sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControl fullWidth size="small" sx={fieldSx}>
+          <FormControl fullWidth size="small" sx={fieldSx} error={!!fieldErrors['salary.currency']}>
             <InputLabel>Currency</InputLabel>
             <Select value={currency} label="Currency" onChange={e => setCurrency(e.target.value)}>
               {CURRENCIES.map(c => <MenuItem key={c} value={c}>{c}</MenuItem>)}
             </Select>
+            {fieldErrors['salary.currency'] ? <FormHelperText>{fieldErrors['salary.currency']}</FormHelperText> : null}
           </FormControl>
         </Grid>
         <Grid size={{ xs: 12, sm: 8 }}>
@@ -169,7 +181,9 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
             </TableRow>
           </TableHead>
           <TableBody>
-            {(sameForAll ? ['UG (B.Tech/Dual)'] : PROGRAMME_ROWS).map(prog => (
+            {(sameForAll ? ['UG (B.Tech/Dual)'] : PROGRAMME_ROWS).map(prog => {
+              const errPrefix = sameForAll ? 'all' : prog;
+              return (
               <TableRow key={prog} sx={{ '& td': { py: 1.5 }, '&:hover': { bgcolor: '#f8faff' } }}>
                 <TableCell>
                   <Typography fontSize={13} fontWeight={600} color="#1e293b">
@@ -177,18 +191,21 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
                   </Typography>
                 </TableCell>
                 {(['ctc', 'base', 'takehome'] as const).map(field => (
-                  <TableCell key={field} align="right" sx={{ width: 180 }}>
+                  <TableCell key={field} align="right" sx={{ width: 180, verticalAlign: 'top' }}>
                     <TextField
                       size="small" type="number" placeholder="0.00"
                       value={rows[prog]?.[field] || ''}
                       onChange={e => updateRow(prog, field, e.target.value)}
                       InputProps={{ startAdornment: <InputAdornment position="start"><Typography fontSize={13} color="text.secondary">{sym}</Typography></InputAdornment> }}
                       sx={{ ...fieldSx, '& input': { textAlign: 'right', fontSize: 13 }, width: 160 }}
+                      error={!!fieldErrors[`salary.row.${errPrefix}.${field}`]}
+                      helperText={rowFieldError(errPrefix, field)}
                     />
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
+              );
+            })}
           </TableBody>
         </Table>
       </Paper>
@@ -288,6 +305,8 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
             value={grossSalary} onChange={e => setGrossSalary(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start">{sym}</InputAdornment> }}
             sx={fieldSx}
+            error={!!fieldErrors['salary.gross_salary']}
+            helperText={fieldErrors['salary.gross_salary'] || ''}
           />
         </Grid>
         <Grid size={{ xs: 12 }}>
@@ -295,21 +314,31 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack }: Prop
             fullWidth multiline minRows={3} label="CTC Breakup Details"
             placeholder="e.g. Basic Salary: ₹6L, HRA: ₹2L, LTA: ₹1L, PF contribution: ₹0.72L, Variable: ₹2.28L"
             value={ctcBreakup} onChange={e => setCtcBreakup(e.target.value)}
-            sx={fieldSx} helperText="Provide a detailed breakdown of CTC components"
+            sx={fieldSx}
+            error={!!fieldErrors['salary.ctc_breakup']}
+            helperText={fieldErrors['salary.ctc_breakup'] || 'Provide a detailed breakdown of CTC components'}
           />
         </Grid>
       </Grid>
 
       {/* Nav */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
-        <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
-          Save & Continue
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+          {onSaveDraft && (
+            <Button onClick={handleSaveDraft} variant="outlined"
+              sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}>
+              Save draft
+            </Button>
+          )}
+          <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
+            sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+            Save & Continue
+          </Button>
+        </Box>
       </Box>
     </Box>
   );

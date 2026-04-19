@@ -3,81 +3,97 @@
 import { Box, Paper, Typography, Skeleton } from '@mui/material';
 import { ReactNode } from 'react';
 
+const SANS = '"Inter", "Roboto", "Helvetica", "Arial", sans-serif';
+
 interface StatCardProps {
   label: string;
   value: number | string;
   icon: ReactNode;
-  color: string;
-  bgGradient: string;
+  /** Accent for left bar + icon (hex) */
+  accent: string;
   loading?: boolean;
 }
 
-export default function StatCard({ label, value, icon, color, bgGradient, loading }: StatCardProps) {
+export default function StatCard({ label, value, icon, accent, loading }: StatCardProps) {
   return (
     <Paper
       elevation={0}
       sx={{
-        p: 3,
-        borderRadius: '16px',
-        background: '#fff',
-        border: '1px solid rgba(0,0,0,0.06)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 2.5,
-        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-        '&:hover': {
-          transform: 'translateY(-3px)',
-          boxShadow: '0 12px 32px rgba(0,0,0,0.08)',
-        },
-        overflow: 'hidden',
         position: 'relative',
+        pl: 2,
+        pr: 2,
+        py: 2,
+        borderRadius: '12px',
+        bgcolor: '#fff',
+        border: '1px solid rgba(15, 23, 42, 0.08)',
+        borderLeft: `3px solid ${accent}`,
+        transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
+        overflow: 'hidden',
+        '&:hover': {
+          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
+          borderColor: 'rgba(15, 23, 42, 0.12)',
+        },
       }}
     >
-      {/* Background blob */}
       <Box
         sx={{
-          position: 'absolute',
-          right: -16,
-          top: -16,
-          width: 90,
-          height: 90,
-          borderRadius: '50%',
-          background: bgGradient,
-          opacity: 0.08,
-        }}
-      />
-
-      {/* Icon */}
-      <Box
-        sx={{
-          width: 52,
-          height: 52,
-          borderRadius: '14px',
-          background: bgGradient,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          color: '#fff',
-          fontSize: 26,
-          boxShadow: `0 4px 14px ${color}44`,
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 1.5,
         }}
       >
-        {icon}
-      </Box>
-
-      {/* Content */}
-      <Box>
-        <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: '11px' }}>
-          {label}
-        </Typography>
-        {loading ? (
-          <Skeleton width={60} height={36} />
-        ) : (
-          <Typography variant="h4" fontWeight={800} color="text.primary" lineHeight={1.1}>
-            {value}
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              fontFamily: SANS,
+              fontWeight: 600,
+              fontSize: '0.7rem',
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              color: 'text.secondary',
+              display: 'block',
+              mb: 0.75,
+              lineHeight: 1.3,
+            }}
+          >
+            {label}
           </Typography>
-        )}
+          {loading ? (
+            <Skeleton width={72} height={40} sx={{ borderRadius: 1 }} />
+          ) : (
+            <Typography
+              component="p"
+              sx={{
+                fontFamily: SANS,
+                fontWeight: 800,
+                fontSize: { xs: '1.75rem', sm: '2rem' },
+                lineHeight: 1.05,
+                color: 'text.primary',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {value}
+            </Typography>
+          )}
+        </Box>
+        <Box
+          sx={{
+            width: 40,
+            height: 40,
+            borderRadius: '10px',
+            bgcolor: `${accent}14`,
+            color: accent,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            '& .MuiSvgIcon-root': { fontSize: 22 },
+          }}
+        >
+          {icon}
+        </Box>
       </Box>
     </Paper>
   );

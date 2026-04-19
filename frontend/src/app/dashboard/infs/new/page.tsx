@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box, Typography, Paper, Button, Stepper, Step, StepLabel, StepConnector,
-  stepConnectorClasses, Chip,
+  stepConnectorClasses, Chip, Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import Link from 'next/link';
@@ -13,12 +14,23 @@ import SchoolIcon from '@mui/icons-material/School';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
 import GavelIcon from '@mui/icons-material/Gavel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import CircularProgress from '@mui/material/CircularProgress';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import InternshipProfileTab from '@/components/inf/InternshipProfileTab';
-import EligibilityTab from '@/components/jnf/EligibilityTab'; // 100% reuse from JNF
+import EligibilityTab from '@/components/jnf/EligibilityTab';
 import StipendTab from '@/components/inf/StipendTab';
-import SelectionTab from '@/components/jnf/SelectionTab'; // 100% reuse from JNF
+import SelectionTab from '@/components/jnf/SelectionTab';
 import InfDeclarationTab from '@/components/inf/InfDeclarationTab';
+import api from '@/lib/api';
+import { isStoredAdmin } from '@/lib/dashboardRole';
+import { infApiToWizardForm } from '@/lib/wizardResume';
+import { canOpenRecruiterWizard } from '@/lib/recruiterEdit';
+import { validateInfStep, hasValidationErrors } from '@/lib/infStepSchemas';
+
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 const STEPS = [
   { label: 'Internship Profile', icon: <WorkOutlineIcon /> },
@@ -54,7 +66,7 @@ const ColorStepIconRoot = styled('div')<{ ownerState: { active?: boolean; comple
     borderRadius: '50%',
     justifyContent: 'center',
     alignItems: 'center',
-    boxShadow: ownerState.active ? '0 4px 14px rgba(30,64,175,0.4)' : 'none',
+    boxShadow: ownerState.active ? '0 4px 14px rgba(125,0,0,0.35)' : 'none',
     transition: 'all 0.3s',
   }),
 );
@@ -74,43 +86,291 @@ function ColorStepIcon({ active, completed, icon }: { active?: boolean; complete
   );
 }
 
-export default function NewInfPage() {
+function SaveIndicator({ status, lastSaved }: { status: SaveStatus; lastSaved: string }) {
+  if (status === 'saving') {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+        <CircularProgress size={13} sx={{ color: '#f59e0b' }} />
+        <Typography fontSize={12} color="#f59e0b" fontWeight={600}>Saving…</Typography>
+      </Box>
+    );
+  }
+  if (status === 'saved') {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+        <CheckCircleIcon sx={{ fontSize: 15, color: '#16a34a' }} />
+        <Typography fontSize={12} color="#16a34a" fontWeight={600}>
+          Saved {lastSaved ? `· ${lastSaved}` : ''}
+        </Typography>
+      </Box>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+        <ErrorOutlineIcon sx={{ fontSize: 15, color: '#dc2626' }} />
+        <Typography fontSize={12} color="#dc2626" fontWeight={600}>Could not save — check connection</Typography>
+      </Box>
+    );
+  }
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+      <CloudUploadIcon sx={{ fontSize: 15, color: '#94a3b8' }} />
+      <Typography fontSize={12} color="#94a3b8" fontWeight={600}>Use Save draft anytime</Typography>
+    </Box>
+  );
+}
+
+function getCompanyId(): number | null {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    return u?.company_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function NewInfContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const idFromUrl = searchParams.get('id');
+
+  useEffect(() => {
+    if (isStoredAdmin()) router.replace('/dashboard/admin');
+  }, [router]);
+
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, unknown>>({});
+  const [infId, setInfId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [loadingInf, setLoadingInf] = useState(!!idFromUrl);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  const [lastSaved, setLastSaved] = useState('');
+  const [stepErrors, setStepErrors] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [isRevertedEdit, setIsRevertedEdit] = useState(false);
+  const [revertFeedback, setRevertFeedback] = useState<string | null>(null);
+  const [isSubmittedOneRevision, setIsSubmittedOneRevision] = useState(false);
 
-  const updateForm = (data: Record<string, unknown>) => setFormData(prev => ({ ...prev, ...data }));
+  const updateForm = useCallback((data: Record<string, unknown>) => {
+    setFormData((prev) => ({ ...prev, ...data }));
+  }, []);
 
-  const handleNext = () => setActiveStep(s => Math.min(s + 1, STEPS.length - 1));
-  const handleBack = () => setActiveStep(s => Math.max(s - 1, 0));
+  useEffect(() => {
+    if (!idFromUrl) {
+      setLoadingInf(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setLoadingInf(true);
+      setLoadError('');
+      try {
+        const res = await api.get(`/infs/${idFromUrl}`);
+        const inf = res.data as Record<string, unknown>;
+        if (cancelled) return;
+        const st = String(inf.status ?? '');
+        const consumed = inf.recruiter_self_edit_consumed === true;
+        if (!canOpenRecruiterWizard(st, consumed)) {
+          router.replace(`/dashboard/infs/${idFromUrl}`);
+          return;
+        }
+        const cid = getCompanyId();
+        if (cid && inf.company_id != null && Number(cid) !== Number(inf.company_id)) {
+          if (!cancelled) setLoadError('This INF does not belong to your company.');
+          return;
+        }
+        setInfId(inf.id as number);
+        const w = inf.wizard_form_data as Record<string, unknown> | null | undefined;
+        const hasSnapshot = w && typeof w === 'object' && Object.keys(w).length > 0;
+        setFormData(hasSnapshot ? { ...w! } : infApiToWizardForm(inf));
+        setActiveStep(typeof inf.current_step === 'number' ? (inf.current_step as number) : 0);
+        setIsRevertedEdit(st === 'reverted');
+        setRevertFeedback(st === 'reverted' && typeof inf.rejection_reason === 'string' ? inf.rejection_reason : null);
+        setIsSubmittedOneRevision((st === 'submitted' || st === 'pending') && !consumed);
+      } catch {
+        if (!cancelled) setLoadError('Could not load this INF. Try again from My INFs.');
+      } finally {
+        if (!cancelled) setLoadingInf(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [idFromUrl, router]);
 
-  const tabProps = { formData, updateForm, onNext: handleNext, onBack: handleBack };
+  const persistDraft = useCallback(
+    async (data: Record<string, unknown>, step: number, currentInfId: number | null) => {
+      const companyId = getCompanyId();
+      if (!companyId) {
+        setSaveStatus('error');
+        return;
+      }
+      setSaveStatus('saving');
+      try {
+        if (currentInfId) {
+          await api.put(`/infs/${currentInfId}/wizard/draft`, {
+            company_id: companyId,
+            current_step: step,
+            form_data: data,
+          });
+        } else {
+          const res = await api.post('/infs/wizard/draft', {
+            company_id: companyId,
+            current_step: step,
+            form_data: data,
+          });
+          const newId = res.data?.data?.id as number | undefined;
+          if (newId) {
+            setInfId(newId);
+            router.replace(`/dashboard/infs/new?id=${newId}`, { scroll: false });
+          }
+        }
+        setSaveStatus('saved');
+        setLastSaved(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+      } catch {
+        setSaveStatus('error');
+      }
+    },
+    [router]
+  );
+
+  const handleSaveDraft = useCallback(
+    async (patch?: Record<string, unknown>) => {
+      const merged = { ...formData, ...(patch || {}) };
+      setFormData(merged);
+      setStepErrors([]);
+      setFieldErrors({});
+      await persistDraft(merged, activeStep, infId);
+    },
+    [formData, activeStep, infId, persistDraft]
+  );
+
+  const handleContinue = useCallback(
+    async (patch?: Record<string, unknown>) => {
+      const merged = { ...formData, ...(patch || {}) };
+      const result = validateInfStep(activeStep, merged);
+      if (hasValidationErrors(result)) {
+        setFieldErrors(result.fieldErrors);
+        setStepErrors(result.general);
+        return;
+      }
+      setFieldErrors({});
+      setStepErrors([]);
+      setFormData(merged);
+      const nextStep = Math.min(activeStep + 1, STEPS.length - 1);
+      await persistDraft(merged, nextStep, infId);
+      setActiveStep(nextStep);
+    },
+    [formData, activeStep, infId, persistDraft]
+  );
+
+  const handleBack = useCallback(() => {
+    setActiveStep((s) => Math.max(s - 1, 0));
+    setStepErrors([]);
+    setFieldErrors({});
+  }, []);
+
+  const tabProps = {
+    formData,
+    updateForm,
+    onNext: handleContinue,
+    onBack: handleBack,
+    onSaveDraft: handleSaveDraft,
+    fieldErrors,
+  };
+
+  if (loadingInf) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
+          <CircularProgress sx={{ color: '#7d0000' }} />
+        </Box>
+      </DashboardLayout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ p: 4 }}>
+          <Alert severity="error">{loadError}</Alert>
+          <Button component={Link} href="/dashboard/infs" sx={{ mt: 2 }}>Back to My INFs</Button>
+        </Box>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
       <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1200, mx: 'auto' }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-          <Button component={Link} href="/dashboard/infs" startIcon={<ArrowBackIcon />}
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+          <Button component={Link} href="/dashboard" startIcon={<ArrowBackIcon />}
             sx={{ color: 'text.secondary', textTransform: 'none', fontWeight: 500 }}>
-            My INFs
+            Dashboard
           </Button>
           <Typography color="text.secondary">/</Typography>
           <Typography fontWeight={600} color="text.primary">Submit New INF</Typography>
-          <Chip label="2024–25" size="small"
-            sx={{ bgcolor: '#fdf2f2', color: '#1d4ed8', fontWeight: 700, fontSize: 11, ml: 1 }} />
+          {infId && (
+            <Chip
+              label={
+                isRevertedEdit
+                  ? 'Changes requested — edit & resubmit'
+                  : isSubmittedOneRevision
+                    ? 'One revision allowed'
+                    : `Draft #${infId}`
+              }
+              size="small"
+              sx={{ fontWeight: 700, fontSize: 11 }}
+              color={isRevertedEdit ? 'warning' : isSubmittedOneRevision ? 'info' : 'default'}
+            />
+          )}
+          <Box sx={{ ml: 'auto' }}>
+            <SaveIndicator status={saveStatus} lastSaved={lastSaved} />
+          </Box>
         </Box>
 
-        {/* Page Title */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: 3 }}>
           <Typography variant="h4" fontWeight={800} color="text.primary" gutterBottom>
             Internship Notification Form
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Complete all sections to submit your INF. Your progress is auto-saved.
+            Save & Continue checks this step, then moves forward. Save draft keeps your progress without validation (shown in My INFs as draft).
           </Typography>
         </Box>
 
-        {/* Stepper */}
+        {revertFeedback && (
+          <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
+            <Typography fontWeight={700} component="div" gutterBottom>
+              CDC requested changes — address the feedback below, then submit again
+            </Typography>
+            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{revertFeedback}</Typography>
+          </Alert>
+        )}
+
+        {isSubmittedOneRevision && !revertFeedback && (
+          <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
+            <Typography variant="body2">
+              You may revise and submit this INF <strong>once</strong> while it is under review. After that, only CDC can return it for further changes.
+            </Typography>
+          </Alert>
+        )}
+
+        {(stepErrors.length > 0 || Object.keys(fieldErrors).length > 0) && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            onClose={() => { setStepErrors([]); setFieldErrors({}); }}
+          >
+            {stepErrors.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {stepErrors.map((e) => <li key={e}>{e}</li>)}
+              </ul>
+            ) : (
+              <Typography variant="body2" component="span">Please correct the errors highlighted below.</Typography>
+            )}
+          </Alert>
+        )}
+
         <Paper elevation={0} sx={{ borderRadius: '20px', p: { xs: 2, md: 4 }, mb: 3, border: '1px solid rgba(0,0,0,0.06)' }}>
           <Stepper activeStep={activeStep} alternativeLabel connector={<ColorConnector />}>
             {STEPS.map((step, idx) => (
@@ -132,22 +392,25 @@ export default function NewInfPage() {
           </Stepper>
         </Paper>
 
-        {/* Tab Content */}
         <Paper elevation={0} sx={{ borderRadius: '20px', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-          {/* Section Header */}
           <Box sx={{
             px: 4, py: 2.5,
             background: 'linear-gradient(90deg, #1f0101, #4a0000)',
-            display: 'flex', alignItems: 'center', gap: 2,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
-            <Box sx={{
-              width: 32, height: 32, borderRadius: '8px',
-              background: 'linear-gradient(135deg,#F4B400,#f97316)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Typography fontWeight={800} fontSize={14} color="#fff">{String(activeStep + 1).padStart(2, '0')}</Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{
+                width: 32, height: 32, borderRadius: '8px',
+                background: 'linear-gradient(135deg,#F4B400,#f97316)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Typography fontWeight={800} fontSize={14} color="#fff">{String(activeStep + 1).padStart(2, '0')}</Typography>
+              </Box>
+              <Typography fontWeight={700} fontSize={18} color="#fff">{STEPS[activeStep].label.toUpperCase()}</Typography>
             </Box>
-            <Typography fontWeight={700} fontSize={18} color="#fff">{STEPS[activeStep].label.toUpperCase()}</Typography>
+            <Box sx={{ opacity: 0.85 }}>
+              <SaveIndicator status={saveStatus} lastSaved={lastSaved} />
+            </Box>
           </Box>
 
           <Box sx={{ p: { xs: 2, md: 4 } }}>
@@ -155,10 +418,25 @@ export default function NewInfPage() {
             {activeStep === 1 && <EligibilityTab {...tabProps} />}
             {activeStep === 2 && <StipendTab {...tabProps} />}
             {activeStep === 3 && <SelectionTab {...tabProps} />}
-            {activeStep === 4 && <InfDeclarationTab {...tabProps} />}
+            {activeStep === 4 && <InfDeclarationTab {...tabProps} infId={infId} />}
           </Box>
         </Paper>
+
       </Box>
     </DashboardLayout>
+  );
+}
+
+export default function NewInfPage() {
+  return (
+    <Suspense fallback={
+      <DashboardLayout>
+        <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
+          <CircularProgress sx={{ color: '#7d0000' }} />
+        </Box>
+      </DashboardLayout>
+    }>
+      <NewInfContent />
+    </Suspense>
   );
 }

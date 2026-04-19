@@ -19,10 +19,25 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SchoolIcon from '@mui/icons-material/School';
-import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 
 const SIDEBAR_WIDTH = 260;
+
+function isSidebarLinkActive(pathname: string, href: string | undefined): boolean {
+  if (!href) return false;
+  if (pathname === href) return true;
+  if (href === '/dashboard' || href === '/dashboard/admin') return false;
+  return pathname.startsWith(href);
+}
+
+/** List-style sub-routes: match detail pages but not sibling `/new`. */
+function isSubNavActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (!pathname.startsWith(`${href}/`)) return false;
+  const nextSeg = pathname.slice(href.length + 1).split('/')[0];
+  return nextSeg !== 'new';
+}
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -41,33 +56,35 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     router.push('/login');
   };
 
-  const navItems = [
-    { label: 'Dashboard', icon: <DashboardIcon />, href: '/dashboard' },
-    {
-      label: 'Recruitment',
-      icon: <AssignmentIcon />,
-      items: [
-        { label: 'My JNFs', href: '/dashboard/jnfs' },
-        { label: 'Submit New JNF', href: '/dashboard/jnfs/new' },
-        { label: 'My INFs', href: '/dashboard/infs' },
-        { label: 'Submit New INF', href: '/dashboard/infs/new' },
-      ],
-    },
-    { label: 'Profile', icon: <AccountCircleIcon />, href: '/dashboard/profile' },
-  ];
+  const isAdmin = user?.role === 'admin';
 
-  if (user?.role === 'admin') {
-    navItems.push({
-      label: 'Admin Portal',
-      icon: <DashboardIcon />,
-      items: [
-        { label: 'Overview', href: '/dashboard/admin' },
-        { label: 'All JNFs', href: '/dashboard/admin/jnfs' },
-        { label: 'All INFs', href: '/dashboard/admin/infs' },
-        { label: 'Alumni Applications', href: '/dashboard/admin/alumni' },
-      ],
-    });
-  }
+  const navItems = isAdmin
+    ? [
+        { label: 'Overview', icon: <DashboardIcon />, href: '/dashboard/admin' },
+        {
+          label: 'Admin Portal',
+          icon: <AdminPanelSettingsIcon />,
+          items: [
+            { label: 'All JNFs', href: '/dashboard/admin/jnfs' },
+            { label: 'All INFs', href: '/dashboard/admin/infs' },
+            { label: 'Alumni Applications', href: '/dashboard/admin/alumni' },
+          ],
+        },
+      ]
+    : [
+        { label: 'Dashboard', icon: <DashboardIcon />, href: '/dashboard' },
+        {
+          label: 'Recruitment',
+          icon: <AssignmentIcon />,
+          items: [
+            { label: 'My JNFs', href: '/dashboard/jnfs' },
+            { label: 'Submit New JNF', href: '/dashboard/jnfs/new' },
+            { label: 'My INFs', href: '/dashboard/infs' },
+            { label: 'Submit New INF', href: '/dashboard/infs/new' },
+          ],
+        },
+        { label: 'Profile', icon: <AccountCircleIcon />, href: '/dashboard/profile' },
+      ];
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: '#F3F5FA' }}>
@@ -157,7 +174,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     {item.label}
                   </Typography>
                   {item.items.map(sub => {
-                    const isActive = pathname === sub.href;
+                    const isActive = isSubNavActive(pathname, sub.href);
                     return (
                       <Tooltip key={sub.href} title="" placement="right">
                         <ListItemButton
@@ -200,7 +217,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               );
             }
 
-            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href || 'XYZ'));
+            const isActive = isSidebarLinkActive(pathname, item.href);
             return (
               <Tooltip key={item.href || item.label} title="" placement="right">
                 <ListItemButton

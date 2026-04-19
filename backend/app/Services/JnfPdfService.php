@@ -3,9 +3,14 @@
 namespace App\Services;
 
 use App\Models\Jnf;
+use App\Support\EligibilityWizardJson;
+use Carbon\Carbon;
 
 class JnfPdfService
 {
+    /** Display timestamps in IST for CDC users. */
+    private const TZ = 'Asia/Kolkata';
+
     /**
      * Load and format all JNF data for PDF rendering.
      * Every field is null-safe — no null/undefined will appear in the PDF.
@@ -31,8 +36,17 @@ class JnfPdfService
             'selection'  => $this->formatSelection($jnf),
             'bond'       => $this->formatBond($jnf),
             'additional' => $this->formatAdditional($jnf),
-            'generated_at' => now()->format('d M Y, h:i A'),
+            'generated_at' => $this->formatDateTimeIst(now()),
         ];
+    }
+
+    private function formatDateTimeIst(\DateTimeInterface|string|null $dt): string
+    {
+        if ($dt === null || $dt === '') {
+            return '—';
+        }
+
+        return Carbon::parse($dt)->timezone(self::TZ)->format('d M Y, h:i A');
     }
 
     // ─── META ────────────────────────────────────────────────────────────────────
@@ -44,10 +58,10 @@ class JnfPdfService
             'recruitment_cycle' => $jnf->recruitment_cycle ?: 'N/A',
             'status'            => ucfirst($jnf->status ?? 'N/A'),
             'submitted_at'      => $jnf->submitted_at
-                ? $jnf->submitted_at->format('d M Y, h:i A')
+                ? $this->formatDateTimeIst($jnf->submitted_at)
                 : 'Not submitted',
             'approved_at'       => $jnf->approved_at
-                ? $jnf->approved_at->format('d M Y, h:i A')
+                ? $this->formatDateTimeIst($jnf->approved_at)
                 : null,
         ];
     }
@@ -178,13 +192,16 @@ class JnfPdfService
                 ?? (($ap->programDepartmentMap?->program?->name ?? '') . ' - ' . ($ap->programDepartmentMap?->department?->name ?? ''));
         })->filter(fn($v) => !empty(trim($v)) && $v !== ' - ')->toArray();
 
+        $wizard = EligibilityWizardJson::parse($rule?->additional_text);
+
         return [
             'min_cgpa'               => $rule?->min_cgpa ?? 'N/A',
             'max_backlogs_allowed'   => $rule?->max_backlogs_allowed ?? 'N/A',
             'active_backlogs_allowed'=> $rule ? ($rule->active_backlogs_allowed ? 'Yes' : 'No') : 'N/A',
             'min_class_10_percent'   => $rule?->min_class_10_percent ? ($rule->min_class_10_percent . '%') : 'N/A',
             'min_class_12_percent'   => $rule?->min_class_12_percent ? ($rule->min_class_12_percent . '%') : 'N/A',
-            'additional_text'        => $rule?->additional_text ?? null,
+            'additional_text'        => $wizard['is_matrix'] ? null : ($wizard['plain_text'] ?? $rule?->additional_text),
+            'wizard'                 => $wizard,
             'allowed_genders'        => $genders,
             'allowed_programs'       => $programs,
         ];

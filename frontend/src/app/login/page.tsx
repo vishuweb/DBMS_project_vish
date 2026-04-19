@@ -89,27 +89,49 @@ export default function LoginPage() {
       const response = await api.post('/auth/login', {
         email: form.email,
         password: form.password,
+        portal: 'recruiter',
       });
 
       setSuccess(response.data.message || 'Login successful');
 
       if (response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+        const token = response.data.token as string | undefined;
+        const userPayload = {
+          ...response.data.user,
+          ...(token ? { token } : {}),
+        };
+        localStorage.setItem('user', JSON.stringify(userPayload));
       }
 
       router.push('/dashboard');
     } catch (error: any) {
-      if (error.response?.data?.errors) {
-        const backendErrors = error.response.data.errors;
-        const flatErrors: Record<string, string> = {};
+      const data = error.response?.data;
+      const pickMessage = (): string => {
+        if (!data) return '';
+        if (typeof data === 'string') return data;
+        if (typeof data.message === 'string') return data.message;
+        if (typeof data.error === 'string') return data.error;
+        if (data.errors && typeof data.errors === 'object') {
+          const first = Object.values(data.errors).flat()[0];
+          if (typeof first === 'string') return first;
+        }
+        return '';
+      };
 
+      if (data?.errors && typeof data.errors === 'object') {
+        const backendErrors = data.errors as Record<string, string[]>;
+        const flatErrors: Record<string, string> = {};
         Object.keys(backendErrors).forEach((key) => {
           flatErrors[key] = backendErrors[key][0];
         });
-
         setErrors(flatErrors);
+      } else if (!error.response) {
+        const base = process.env.NEXT_PUBLIC_API_URL || '(not set)';
+        setGeneralError(
+          `Cannot reach the API (${base}). Start the backend with: cd backend && php artisan serve — then set frontend .env.local NEXT_PUBLIC_API_URL to match the port (e.g. http://127.0.0.1:8000/api).`
+        );
       } else {
-        setGeneralError(error.response?.data?.message || 'Login failed. Please check your credentials.');
+        setGeneralError(pickMessage() || 'Login failed. Please check your credentials.');
       }
     } finally {
       setLoading(false);

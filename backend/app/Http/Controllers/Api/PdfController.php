@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\AlumniPdfService;
+use App\Services\InfPdfService;
 use App\Services\JnfPdfService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -35,18 +37,53 @@ class PdfController extends Controller
     }
 
     /**
-     * Download INF as PDF — placeholder for future implementation.
+     * Download a formatted INF as PDF (same DomPDF pipeline as JNF).
+     *
+     * GET /api/pdf/inf/{id}
      */
     public function downloadInf(Request $request, int $id)
     {
-        return response()->json(['message' => 'INF PDF download not yet implemented.'], 501);
+        $service = new InfPdfService();
+        $data = $service->formatForPdf($id);
+
+        $pdf = Pdf::loadView('pdf.inf-pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'isHtml5ParserEnabled' => true,
+                'isRemoteEnabled' => true,
+                'defaultFont' => 'dejavu sans',
+                'dpi' => 150,
+                'fontHeightRatio' => 1.1,
+            ]);
+
+        $filename = str_replace(' ', '_', $data['meta']['inf_code']).'.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**
-     * Download Alumni application as PDF — placeholder for future implementation.
+     * Download alumni mentorship application as PDF (DomPDF).
+     *
+     * GET /api/pdf/alumni/{id}
      */
     public function downloadAlumni(Request $request, int $id)
     {
-        return response()->json(['message' => 'Alumni PDF download not yet implemented.'], 501);
+        $service = new AlumniPdfService();
+        $data = $service->formatForPdf($id);
+
+        $pdf = Pdf::loadView('pdf.alumni-pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'isHtml5ParserEnabled' => true,
+                'isRemoteEnabled' => true,
+                'defaultFont' => 'dejavu sans',
+                'dpi' => 150,
+                'fontHeightRatio' => 1.1,
+            ]);
+
+        $safeName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', $data['applicant']['full_name'] ?? 'application');
+        $filename = 'Alumni_Mentorship_'.$safeName.'_'.$id.'.pdf';
+
+        return $pdf->download($filename);
     }
 }

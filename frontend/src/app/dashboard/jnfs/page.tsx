@@ -6,21 +6,26 @@ import {
   Box, Typography, Button, Paper, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, InputAdornment,
   Select, MenuItem, FormControl, InputLabel, IconButton, Tooltip,
-  Skeleton, Chip,
+  Skeleton, Chip, Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
 import DownloadIcon from '@mui/icons-material/Download';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import GroupsIcon from '@mui/icons-material/Groups';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
+import { isStoredAdmin } from '@/lib/dashboardRole';
+import { canOpenRecruiterWizard } from '@/lib/recruiterEdit';
 
 const LOCATION_LABEL: Record<string, string> = {
   in_office: 'On-Site',
@@ -44,12 +49,19 @@ const DEPT_COLORS: Record<string, string> = {
 type Jnf = Record<string, any>;
 
 export default function JnfsPage() {
+  const router = useRouter();
   const [jnfs, setJnfs] = useState<Jnf[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [deleteTarget, setDeleteTarget] = useState<Jnf | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (isStoredAdmin()) {
+      router.replace('/dashboard/admin');
+      return;
+    }
     const fetchJnfs = async () => {
       setLoading(true);
       try {
@@ -68,7 +80,37 @@ export default function JnfsPage() {
       }
     };
     fetchJnfs();
-  }, []);
+  }, [router]);
+
+  const getCompanyId = (): number | null => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      return u?.company_id ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const confirmDeleteJnf = async () => {
+    if (!deleteTarget) return;
+    const companyId = getCompanyId();
+    if (!companyId) {
+      window.alert('Could not determine your company. Please log in again.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.delete(`/jnfs/${deleteTarget.id}`, { params: { company_id: companyId } });
+      setJnfs((prev) => prev.filter((j) => j.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (e: unknown) {
+      const ax = e as { response?: { data?: { message?: string; error?: string } } };
+      const msg = ax.response?.data?.error || ax.response?.data?.message || 'Could not delete JNF.';
+      window.alert(msg);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const filtered = jnfs.filter((j) => {
     const matchSearch =
@@ -207,13 +249,13 @@ export default function JnfsPage() {
                         {/* JNF Code */}
                         <TableCell>
                           <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
-                            {jnf.jnf_code}
+                            {jnf.jnf_code || '—'}
                           </Typography>
                         </TableCell>
 
                         {/* Designation */}
                         <TableCell>
-                          <Typography variant="body2" fontWeight={600} fontSize={13}>{jnf.designation}</Typography>
+                          <Typography variant="body2" fontWeight={600} fontSize={13}>{jnf.designation || (jnf.status === 'draft' ? 'Draft' : '—')}</Typography>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.3 }}>
                             <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: DEPT_COLORS[jnf.department_function] || '#94a3b8' }} />
                             <Typography variant="caption" color="text.secondary" fontSize={11}>{jnf.department_function}</Typography>
@@ -226,7 +268,7 @@ export default function JnfsPage() {
                             <LocationOnIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                             <Box>
                               <Typography variant="body2" fontSize={13} fontWeight={500}>{jnf.location_text || '—'}</Typography>
-                              <Typography variant="caption" color="text.secondary" fontSize={11}>{LOCATION_LABEL[jnf.location_type] || jnf.location_type}</Typography>
+                              <Typography variant="caption" color="text.secondary" fontSize={11}>{jnf.location_type ? (LOCATION_LABEL[jnf.location_type] || jnf.location_type) : '—'}</Typography>
                             </Box>
                           </Box>
                         </TableCell>
@@ -266,16 +308,35 @@ export default function JnfsPage() {
                         {/* Actions */}
                         <TableCell>
                           <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Tooltip title="View Details">
-                              <IconButton
-                                component={Link}
-                                href={`/dashboard/jnfs/${jnf.id}`}
-                                size="small"
-                                sx={{ bgcolor: '#fdf2f2', color: '#7d0000', '&:hover': { bgcolor: '#f8ecec' }, borderRadius: '8px' }}
-                              >
-                                <VisibilityIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
+                            {canOpenRecruiterWizard(jnf.status, jnf.recruiter_self_edit_consumed) ? (
+                              <Tooltip title={
+                                jnf.status === 'reverted'
+                                  ? 'Edit & resubmit (CDC requested changes)'
+                                  : jnf.status === 'submitted' || jnf.status === 'pending'
+                                    ? 'One revision — edit and resubmit'
+                                    : 'Continue editing'
+                              }>
+                                <IconButton
+                                  component={Link}
+                                  href={`/dashboard/jnfs/new?id=${jnf.id}`}
+                                  size="small"
+                                  sx={{ bgcolor: '#fffbeb', color: '#b45309', '&:hover': { bgcolor: '#fef3c7' }, borderRadius: '8px' }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="View Details">
+                                <IconButton
+                                  component={Link}
+                                  href={`/dashboard/jnfs/${jnf.id}`}
+                                  size="small"
+                                  sx={{ bgcolor: '#fdf2f2', color: '#7d0000', '&:hover': { bgcolor: '#f8ecec' }, borderRadius: '8px' }}
+                                >
+                                  <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                             {jnf.status === 'approved' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
@@ -292,6 +353,17 @@ export default function JnfsPage() {
                                 </IconButton>
                               </Tooltip>
                             )}
+                            {jnf.status !== 'approved' && (
+                              <Tooltip title="Delete JNF">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => setDeleteTarget(jnf)}
+                                  sx={{ bgcolor: '#fef2f2', color: '#b91c1c', '&:hover': { bgcolor: '#fee2e2' }, borderRadius: '8px' }}
+                                >
+                                  <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                           </Box>
                         </TableCell>
                       </TableRow>
@@ -300,6 +372,29 @@ export default function JnfsPage() {
             </Table>
           </TableContainer>
         </Paper>
+
+        <Dialog open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
+          <DialogTitle fontWeight={700}>Delete this JNF?</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary">
+              This permanently removes the JNF and related data. This cannot be undone.
+            </Typography>
+            {deleteTarget && (
+              <Typography variant="body2" sx={{ mt: 2, fontWeight: 600 }}>
+                {deleteTarget.jnf_code || `Draft #${deleteTarget.id}`}
+                {deleteTarget.designation ? ` · ${deleteTarget.designation}` : ''}
+              </Typography>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setDeleteTarget(null)} disabled={deleting} color="inherit">
+              Cancel
+            </Button>
+            <Button onClick={confirmDeleteJnf} disabled={deleting} color="error" variant="contained">
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </DashboardLayout>
   );

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreJnfRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ class StoreJnfRequest extends FormRequest
     {
         return [
             'company_id' => 'required|exists:companies,id',
-            'jnf_code'   => 'nullable|string|max:255|unique:jnfs,jnf_code',
+            'jnf_code'   => ['nullable', 'string', 'max:255', Rule::unique('jnfs', 'jnf_code')->ignore($this->route('jnf'))],
             'recruitment_cycle' => 'nullable|string|max:255',
             'designation' => 'required|string|max:255',
             'department_function' => 'nullable|string|max:255',
@@ -44,6 +45,8 @@ class StoreJnfRequest extends FormRequest
             'approved_by' => 'nullable|exists:users,id',
             'rejection_reason' => 'nullable|string',
             'admin_notes' => 'nullable|string',
+            'wizard_form_data' => 'nullable|array',
+            'current_step' => 'nullable|integer|min:0|max:10',
         ];
     }
 }

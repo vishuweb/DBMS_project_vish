@@ -609,6 +609,46 @@
             </div>
         @endif
 
+        @if(!empty($eligibility['wizard']['is_matrix']))
+            <div style="margin-top: 10px;">
+                <div style="font-weight:600; font-size:9px; color:#555; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Eligible programmes &amp; branches</div>
+                @foreach($eligibility['wizard']['sections'] as $sec)
+                    <div style="margin-bottom:8px; border:1px solid #e5e7eb; border-radius:4px; overflow:hidden;">
+                        <div style="background:#fdf2f2; padding:5px 10px; font-weight:700; font-size:9.5px; color:#7d0000;">{{ $sec['title'] }}</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Branch / programme</th>
+                                    <th>Min. CGPA</th>
+                                    <th>Max backlogs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($sec['rows'] as $row)
+                                    <tr>
+                                        <td>{{ $row['branch'] }}</td>
+                                        <td>{{ $row['min_cgpa'] }}</td>
+                                        <td>{{ $row['max_backlogs'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endforeach
+                @if(!empty($eligibility['wizard']['phd']))
+                    <div class="note-box" style="margin-top:4px;">
+                        <div class="note-box-label">Ph.D (GATE / NET)</div>
+                        {{ $eligibility['wizard']['phd'] }}
+                    </div>
+                @endif
+                @if(!empty($eligibility['wizard']['ma']))
+                    <div class="note-box" style="margin-top:4px;">
+                        <strong>M.A. Digital Humanities:</strong> Yes
+                    </div>
+                @endif
+            </div>
+        @endif
+
         @if(!empty($eligibility['additional_text']))
             <div class="note-box" style="margin-top:6px;">
                 <div class="note-box-label">Additional Eligibility Notes</div>

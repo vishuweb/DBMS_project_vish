@@ -18,15 +18,9 @@ class DashboardController extends Controller
     {
         $companyId = $request->query('company_id');
 
-        $query = Jnf::with([
-            'company',
-            'eligibilityRule',
-            'allowedGenders',
-            'allowedPrograms.salaryDetail',
-            'selectionRounds',
-            'attachments',
-            'approvalHistory',
-        ])->latest();
+        // List view only needs columns on `jnfs`; avoid eager-loading child tables
+        // so a partially migrated DB (missing e.g. selection_rounds) still works.
+        $query = Jnf::with(['company'])->latest();
 
         if ($companyId) {
             $query->where('company_id', $companyId);
@@ -50,14 +44,7 @@ class DashboardController extends Controller
     {
         $companyId = $request->query('company_id');
 
-        $query = Inf::with([
-            'company',
-            'eligibilityRule',
-            'allowedGenders',
-            'allowedPrograms',
-            'selectionRounds',
-            'approvalHistory',
-        ])->latest();
+        $query = Inf::with(['company'])->latest();
 
         if ($companyId) {
             $query->where('company_id', $companyId);

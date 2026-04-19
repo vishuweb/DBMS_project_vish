@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
-  Box, Typography, Grid, Paper, Chip, Button, Skeleton, Avatar,
+  Box, Typography, Grid, Paper, Chip, Button, Skeleton, Avatar, Alert,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import DownloadIcon from '@mui/icons-material/Download';
 import BusinessIcon from '@mui/icons-material/Business';
 import WorkIcon from '@mui/icons-material/Work';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
@@ -17,9 +18,13 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import InfStatusChip from '@/components/dashboard/InfStatusChip';
 import api from '@/lib/api';
+import { isStoredAdmin } from '@/lib/dashboardRole';
+import { formatIstDateTime } from '@/lib/formatIst';
+import EligibilityWizardDisplay from '@/components/shared/EligibilityWizardDisplay';
 
 const formatCurrency = (val: number | null, currency: string) => {
   if (!val) return '—';
@@ -42,18 +47,26 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <Box sx={{ display: 'flex', gap: 2, py: 1, '&:not(:last-child)': { borderBottom: '1px solid rgba(0,0,0,0.04)' } }}>
       <Typography variant="body2" color="text.secondary" sx={{ minWidth: 160, fontWeight: 500, fontSize: 13 }}>{label}</Typography>
-      <Typography variant="body2" fontWeight={500} fontSize={13}>{value || '—'}</Typography>
+      <Box component="span" sx={{ fontWeight: 500, fontSize: 13 }}>
+        {value || '—'}
+      </Box>
     </Box>
   );
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function InfDetailPage({ params }: { params: any }) {
+  const router = useRouter();
   const resolvedParams = params instanceof Promise ? params : Promise.resolve(params);
   const [id, setId] = useState<string | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [inf, setInf] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isStoredAdmin()) router.replace('/dashboard/admin');
+  }, [router]);
 
   useEffect(() => {
     resolvedParams.then((p) => {
@@ -61,21 +74,28 @@ export default function InfDetailPage({ params }: { params: any }) {
     });
   }, [params]);
 
-  useEffect(() => {
+  const loadInf = useCallback(async () => {
     if (!id) return;
-    const fetchInf = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(`/infs/${id}`);
-        setInf(res.data);
-      } catch {
-        // handle err
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchInf();
+    setLoading(true);
+    setFetchError(null);
+    try {
+      const res = await api.get(`/infs/${id}`);
+      setInf(res.data);
+    } catch (e: unknown) {
+      setInf(null);
+      const msg =
+        typeof e === 'object' && e !== null && 'response' in e
+          ? (e as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      setFetchError(msg || 'Could not load this INF. Check your connection or try again.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    loadInf();
+  }, [loadInf]);
 
   if (loading || !id) {
     return (
@@ -89,6 +109,24 @@ export default function InfDetailPage({ params }: { params: any }) {
               </Grid>
             ))}
           </Grid>
+        </Box>
+      </DashboardLayout>
+    );
+  }
+
+  if (!loading && id && !inf && fetchError) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 560 }}>
+          <Button component={Link} href="/dashboard/infs" startIcon={<ArrowBackIcon />} sx={{ color: 'text.secondary', mb: 2 }}>
+            Back to INFs
+          </Button>
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {fetchError}
+          </Alert>
+          <Button variant="contained" onClick={() => void loadInf()}>
+            Retry
+          </Button>
         </Box>
       </DashboardLayout>
     );
@@ -114,13 +152,37 @@ export default function InfDetailPage({ params }: { params: any }) {
                 {inf.inf_code} &nbsp;·&nbsp; {inf.department_function} &nbsp;·&nbsp; Cycle: {inf.recruitment_cycle}
               </Typography>
             </Box>
-            <Box sx={{ px: 3, py: 1.5, borderRadius: '12px', background: 'linear-gradient(135deg, #1f0101, #4a0000)', color: '#fff', textAlign: 'center' }}>
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block', fontSize: 10, letterSpacing: 1 }}>
-                SUBMITTED
-              </Typography>
-              <Typography variant="body2" fontWeight={700} fontSize={13}>
-                {inf.submitted_at ? new Date(inf.submitted_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Not submitted'}
-              </Typography>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+              {inf.status !== 'draft' && (
+                <Button
+                  variant="contained"
+                  startIcon={<DownloadIcon />}
+                  onClick={() => {
+                    const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/inf/${id}`;
+                    window.open(url, '_blank');
+                  }}
+                  sx={{
+                    background: 'linear-gradient(90deg, #065f46, #059669)',
+                    borderRadius: '12px',
+                    px: 3,
+                    py: 1.2,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    boxShadow: '0 4px 14px rgba(5,150,105,0.3)',
+                    '&:hover': { background: 'linear-gradient(90deg, #047857, #10b981)', boxShadow: '0 6px 20px rgba(5,150,105,0.4)' },
+                  }}
+                >
+                  Download PDF
+                </Button>
+              )}
+              <Box sx={{ px: 3, py: 1.5, borderRadius: '12px', background: 'linear-gradient(135deg, #1f0101, #4a0000)', color: '#fff', textAlign: 'center' }}>
+                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block', fontSize: 10, letterSpacing: 1 }}>
+                  SUBMITTED
+                </Typography>
+                <Typography variant="body2" fontWeight={700} fontSize={13}>
+                  {inf.submitted_at ? formatIstDateTime(inf.submitted_at) : 'Not submitted'}
+                </Typography>
+              </Box>
             </Box>
           </Box>
         </Box>
@@ -130,6 +192,7 @@ export default function InfDetailPage({ params }: { params: any }) {
             {/* Profile */}
             <SectionCard title="Internship Profile" icon={<WorkIcon />}>
               <InfoRow label="Designation" value={inf.designation} />
+              <InfoRow label="Contact Person" value={inf.contact_name} />
               <InfoRow label="Internship Type" value={inf.internship_type || 'Summer'} />
               <InfoRow label="Duration" value={inf.duration_weeks ? `${inf.duration_weeks} Weeks` : '—'} />
               <InfoRow label="Location" value={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><LocationOnIcon sx={{ fontSize: 14 }} />{inf.location_text} ({inf.location_type?.replace('_', ' ')})</Box>} />
@@ -266,11 +329,7 @@ export default function InfDetailPage({ params }: { params: any }) {
                   <InfoRow label="Minimum CGPA" value={inf.eligibility_rule.min_cgpa ? `${inf.eligibility_rule.min_cgpa} / 10` : null} />
                   <InfoRow label="Max Backlogs" value={inf.eligibility_rule.max_backlogs_allowed?.toString()} />
                   <InfoRow label="Active Backlogs" value={inf.eligibility_rule.active_backlogs_allowed ? 'Allowed' : 'Not Allowed'} />
-                  {inf.eligibility_rule.additional_text && (
-                    <Box sx={{ mt: 2, p: 1.5, bgcolor: '#fefce8', borderRadius: '8px', border: '1px solid #fde68a' }}>
-                      <Typography variant="body2" fontSize={12} color="#92400e">{inf.eligibility_rule.additional_text}</Typography>
-                    </Box>
-                  )}
+                  <EligibilityWizardDisplay additionalText={inf.eligibility_rule.additional_text} />
                 </>
               ) : <Typography variant="body2" color="text.secondary">No eligibility criteria set.</Typography>}
 
@@ -298,7 +357,7 @@ export default function InfDetailPage({ params }: { params: any }) {
                     <Box>
                       <Typography variant="body2" fontWeight={600} fontSize={13} sx={{ textTransform: 'capitalize' }}>{(event.new_status || event.action || '').replace('_', ' ')}</Typography>
                       <Typography variant="caption" color="text.secondary" display="block">
-                        {event.actionBy?.name || event.actor_name || `User #${event.action_by_user_id || '?'}`} &nbsp;·&nbsp; {(event.action_at || event.created_at) ? new Date(event.action_at || event.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                        {event.actionBy?.name || event.actor_name || `User #${event.action_by_user_id || '?'}`} &nbsp;·&nbsp; {(event.action_at || event.created_at) ? formatIstDateTime(event.action_at || event.created_at) : ''}
                       </Typography>
                       {(event.remarks || event.notes) && <Typography variant="body2" fontSize={12} color="text.secondary" mt={0.2}>{event.remarks || event.notes}</Typography>}
                     </Box>

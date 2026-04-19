@@ -5,34 +5,42 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-/**
- * Stub model for Alumni Mentorship Applications.
- * Table creation is deferred — stats return 0 safely.
- */
 class AlumniApplication extends Model
 {
     use HasFactory;
 
     protected $fillable = [
-        'name',
         'email',
-        'graduation_year',
-        'company',
-        'role',
-        'message',
+        'full_name',
+        'phone_number',
+        'year_of_completion',
+        'programme',
+        'programme_other',
+        'department',
+        'department_other',
+        'branch',
+        'branch_other',
+        'current_job',
+        'organisation',
+        'areas_of_interest',
+        'linkedin_url',
+        'general_comments',
         'status',
     ];
 
     /**
-     * Override the table count to return 0 safely if table doesn't exist yet.
+     * Safe count when migrating or if table is missing (returns 0).
      */
-    public static function safeCount(string $status = null): int
+    public static function safeCount(?string $status = null): int
     {
         try {
             $q = static::query();
-            if ($status) $q->where('status', $status);
+            if ($status !== null && $status !== '') {
+                $q->where('status', $status);
+            }
+
             return $q->count();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return 0;
         }
     }

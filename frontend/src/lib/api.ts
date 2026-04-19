@@ -19,13 +19,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Global response error handler — redirect to login on 401
+// Redirect to login on 401 only for authenticated requests — not for failed POST /auth/login
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error?.response?.status === 401) {
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      const url = String(error.config?.url ?? '');
+      const isLoginAttempt = url.includes('/auth/login');
+      if (!isLoginAttempt) {
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

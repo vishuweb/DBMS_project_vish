@@ -52,28 +52,36 @@ class PdfParseController extends Controller
         // Try "python" first, fall back to "python3"
         $pythonBin = $this->findPython();
 
-        $cmd    = "{$pythonBin} {$safeScript} {$safePdfPath} {$safeFormType} 2>&1";
+        // Do NOT merge stderr into stdout (2>&1) — Python warnings on stderr would break JSON.
+        $envPrefix = PHP_OS_FAMILY === 'Windows' ? '' : 'PYTHONWARNINGS=ignore ';
+        $cmd = "{$envPrefix}{$pythonBin} {$safeScript} {$safePdfPath} {$safeFormType}";
         $output = shell_exec($cmd);
 
         // ── 5. Clean up temp file ──────────────────────────────────────────
         $this->cleanUp($fullPath);
 
         // ── 6. Parse output ────────────────────────────────────────────────
-        if (empty($output)) {
-            Log::error('PdfParseController: Python script produced no output. CMD: ' . $cmd);
+        if ($output === null || $output === '') {
+            Log::error('PdfParseController: Python script produced no output. CMD: '.$cmd);
             return response()->json([
-                'error' => 'PDF parser returned no output. Check that Python and pypdf are installed.',
+                'error' => 'PDF parser returned no output. Install Python 3 and run: pip install -r pdf_parser/requirements.txt (from the backend folder).',
             ], 500);
         }
 
-        // The script prints exactly one JSON line on stdout
-        $decoded = json_decode(trim($output), true);
+        $trimmed = trim($output);
+        $decoded = json_decode($trimmed, true);
+        $parsedOk = json_last_error() === JSON_ERROR_NONE && is_array($decoded);
 
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            Log::error('PdfParseController: Non-JSON output from parser: ' . $output);
+        if (! $parsedOk && preg_match('/\{[\s\S]*\}/', $trimmed, $m)) {
+            $decoded = json_decode($m[0], true);
+            $parsedOk = json_last_error() === JSON_ERROR_NONE && is_array($decoded);
+        }
+
+        if (! $parsedOk) {
+            Log::error('PdfParseController: Non-JSON output from parser: '.substr($trimmed, 0, 2000));
             return response()->json([
-                'error'  => 'PDF parser returned unexpected output.',
-                'detail' => substr($output, 0, 300),
+                'error'  => 'PDF parser returned unexpected output. Ensure Python 3 and pypdf are installed, and the PDF has selectable text (not a scanned image).',
+                'detail' => substr($trimmed, 0, 500),
             ], 500);
         }
 
@@ -94,10 +102,10 @@ class PdfParseController extends Controller
     private function findPython(): string
     {
         $paths = [
-            'python', 
             'python3',
+            'python',
             'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
-            'C:\\Python312\\python.exe'
+            'C:\\Python312\\python.exe',
         ];
 
         foreach ($paths as $bin) {

@@ -11,6 +11,8 @@ class Jnf extends Model
 
     protected $fillable = [
         'company_id',
+        'current_step',
+        'wizard_form_data',
         'jnf_code',
         'recruitment_cycle',
         'designation',
@@ -40,9 +42,12 @@ class Jnf extends Model
         'approved_by',
         'rejection_reason',
         'admin_notes',
+        'recruiter_self_edit_consumed',
     ];
 
     protected $casts = [
+        'wizard_form_data' => 'array',
+        'recruiter_self_edit_consumed' => 'boolean',
         'bond_required' => 'boolean',
         'joining_date' => 'date',
         'submitted_at' => 'datetime',

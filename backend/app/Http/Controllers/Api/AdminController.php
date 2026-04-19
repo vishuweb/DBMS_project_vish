@@ -8,12 +8,18 @@ use App\Models\Inf;
 use App\Models\AlumniApplication;
 use App\Models\ApprovalHistory;
 use App\Models\InfApprovalHistory;
+use App\Services\FormApprovalMailService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AdminController extends Controller
 {
+    public function __construct(
+        private FormApprovalMailService $formApprovalMail
+    ) {}
+
     /**
      * Get summary stats across all companies for JNFs and INFs.
      */
@@ -121,6 +127,16 @@ class AdminController extends Controller
             'rejection_reason' => 'nullable|string',
         ]);
 
+        if (in_array($validated['status'], ['rejected', 'reverted'], true)) {
+            $fb = trim((string) ($validated['rejection_reason'] ?? ''));
+            if ($fb === '') {
+                return response()->json([
+                    'message' => 'Feedback is required when rejecting or requesting changes.',
+                ], 422);
+            }
+            $validated['rejection_reason'] = $fb;
+        }
+
         $oldStatus = $jnf->status;
         $newStatus = $validated['status'];
 
@@ -131,7 +147,8 @@ class AdminController extends Controller
                 'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
                 'approved_at'      => $newStatus === 'approved' ? now() : null,
-                'approved_by'      => auth()->id() ?? 1,
+                'approved_by'      => $newStatus === 'approved' ? (auth()->id() ?? 1) : null,
+                'recruiter_self_edit_consumed' => $newStatus === 'reverted' ? false : $jnf->recruiter_self_edit_consumed,
             ]);
 
             ApprovalHistory::create([
@@ -144,6 +161,45 @@ class AdminController extends Controller
             ]);
 
             DB::commit();
+
+            if ($newStatus === 'approved' && $oldStatus !== 'approved') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfJnfApproval($jnf->fresh(['company.user']));
+                } catch (\Throwable $e) {
+                    Log::error('JNF approval email failed', [
+                        'jnf_id' => $jnf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($newStatus === 'reverted' && $oldStatus !== 'reverted') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfJnfChangesRequested(
+                        $jnf->fresh(['company.user']),
+                        (string) ($validated['rejection_reason'] ?? '')
+                    );
+                } catch (\Throwable $e) {
+                    Log::error('JNF changes-requested email failed', [
+                        'jnf_id' => $jnf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($newStatus === 'rejected' && $oldStatus !== 'rejected') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfJnfRejection(
+                        $jnf->fresh(['company.user']),
+                        (string) ($validated['rejection_reason'] ?? '')
+                    );
+                } catch (\Throwable $e) {
+                    Log::error('JNF rejection email failed', [
+                        'jnf_id' => $jnf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
 
             return response()->json([
                 'message' => 'JNF status updated successfully',
@@ -166,6 +222,16 @@ class AdminController extends Controller
             'rejection_reason' => 'nullable|string',
         ]);
 
+        if (in_array($validated['status'], ['rejected', 'reverted'], true)) {
+            $fb = trim((string) ($validated['rejection_reason'] ?? ''));
+            if ($fb === '') {
+                return response()->json([
+                    'message' => 'Feedback is required when rejecting or requesting changes.',
+                ], 422);
+            }
+            $validated['rejection_reason'] = $fb;
+        }
+
         $oldStatus = $inf->status;
         $newStatus = $validated['status'];
 
@@ -176,7 +242,8 @@ class AdminController extends Controller
                 'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
                 'approved_at'      => $newStatus === 'approved' ? now() : null,
-                'approved_by'      => auth()->id() ?? 1,
+                'approved_by'      => $newStatus === 'approved' ? (auth()->id() ?? 1) : null,
+                'recruiter_self_edit_consumed' => $newStatus === 'reverted' ? false : $inf->recruiter_self_edit_consumed,
             ]);
 
             InfApprovalHistory::create([
@@ -189,6 +256,45 @@ class AdminController extends Controller
             ]);
 
             DB::commit();
+
+            if ($newStatus === 'approved' && $oldStatus !== 'approved') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfInfApproval($inf->fresh(['company.user']));
+                } catch (\Throwable $e) {
+                    Log::error('INF approval email failed', [
+                        'inf_id' => $inf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($newStatus === 'reverted' && $oldStatus !== 'reverted') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfInfChangesRequested(
+                        $inf->fresh(['company.user']),
+                        (string) ($validated['rejection_reason'] ?? '')
+                    );
+                } catch (\Throwable $e) {
+                    Log::error('INF changes-requested email failed', [
+                        'inf_id' => $inf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($newStatus === 'rejected' && $oldStatus !== 'rejected') {
+                try {
+                    $this->formApprovalMail->notifyCompanyOfInfRejection(
+                        $inf->fresh(['company.user']),
+                        (string) ($validated['rejection_reason'] ?? '')
+                    );
+                } catch (\Throwable $e) {
+                    Log::error('INF rejection email failed', [
+                        'inf_id' => $inf->id,
+                        'error'  => $e->getMessage(),
+                    ]);
+                }
+            }
 
             return response()->json([
                 'message' => 'INF status updated successfully',

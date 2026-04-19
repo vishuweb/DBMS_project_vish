@@ -295,7 +295,15 @@ export default function AdminJnfDetail() {
         </DialogTitle>
         <DialogContent dividers>
           <Typography variant="body2" sx={{ mb: 3 }}>
-            You are about to <strong>{actionType}</strong> this JNF application submitted by <strong>{jnf.company?.company_name}</strong>.
+            {actionType === 'approved' && (
+              <>You are about to <strong>approve</strong> this JNF submitted by <strong>{jnf.company?.company_name || 'the company'}</strong>.</>
+            )}
+            {actionType === 'rejected' && (
+              <>You are about to <strong>reject</strong> this JNF submitted by <strong>{jnf.company?.company_name || 'the company'}</strong>.</>
+            )}
+            {actionType === 'reverted' && (
+              <>You are about to <strong>request changes</strong> on this JNF from <strong>{jnf.company?.company_name || 'the company'}</strong>. The feedback below will be emailed to the company so they can revise and resubmit.</>
+            )}
           </Typography>
 
           {(actionType === 'rejected' || actionType === 'reverted') && (

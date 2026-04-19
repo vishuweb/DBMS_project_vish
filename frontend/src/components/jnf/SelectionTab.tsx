@@ -15,8 +15,10 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 interface Props {
   formData: Record<string, unknown>;
   updateForm: (data: Record<string, unknown>) => void;
-  onNext: () => void;
+  onNext: (patch?: Record<string, unknown>) => void | Promise<void>;
   onBack: () => void;
+  onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
+  fieldErrors?: Record<string, string>;
 }
 
 const fieldSx = {
@@ -138,7 +140,7 @@ function TestRoundCard({
 const defaultTestRound = (): TestRound => ({ type: 'Aptitude', mode: 'Online', duration: '', description: '' });
 const defaultInterviewRound = (): InterviewRound => ({ type: 'Technical', mode: 'On-Campus', duration: '', description: '' });
 
-export default function SelectionTab({ formData, updateForm, onNext, onBack }: Props) {
+export default function SelectionTab({ formData, updateForm, onNext, onBack, onSaveDraft, fieldErrors = {} }: Props) {
   const STAGE_KEYS = [
     'Pre-Placement Talk (PPT)',
     'Resume Shortlisting',
@@ -170,22 +172,32 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
   const removeInterviewRound = (i: number) => setInterviewRounds(prev => prev.filter((_, idx) => idx !== i));
   const updateInterviewRound = (i: number, r: InterviewRound) => setInterviewRounds(prev => prev.map((x, idx) => idx === i ? r : x));
 
+  const buildPatch = () => ({
+    selection: {
+      stages, ppt_mode: pptMode, resume_shortlist_basis: resumeShortlistBasis,
+      test_rounds: testRounds, interview_rounds: interviewRounds,
+      gd_mode: gdMode, gd_duration: gdDuration,
+      psychometric_test: psychometric, medical_test: medicalTest,
+      team_members: teamMembers, rooms_required: roomsRequired,
+    },
+  });
+
   const handleNext = () => {
-    updateForm({
-      selection: {
-        stages, ppt_mode: pptMode, resume_shortlist_basis: resumeShortlistBasis,
-        test_rounds: testRounds, interview_rounds: interviewRounds,
-        gd_mode: gdMode, gd_duration: gdDuration,
-        psychometric_test: psychometric, medical_test: medicalTest,
-        team_members: teamMembers, rooms_required: roomsRequired,
-      },
-    });
-    onNext();
+    onNext(buildPatch());
+  };
+
+  const handleSaveDraft = () => {
+    onSaveDraft?.(buildPatch());
   };
 
   return (
     <Box>
       <SectionHeader title="Recruitment Stages" subtitle="Enable / disable stages applicable to your process" />
+      {fieldErrors['selection.stages'] ? (
+        <Typography variant="caption" color="error" sx={{ display: 'block', mb: 2 }}>
+          {fieldErrors['selection.stages']}
+        </Typography>
+      ) : null}
 
       {/* PPT */}
       <StageToggleRow label="Pre-Placement Talk (PPT)" enabled={stages['Pre-Placement Talk (PPT)']} onToggle={() => toggleStage('Pre-Placement Talk (PPT)')}>
@@ -305,28 +317,40 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack }: P
           <TextField
             fullWidth size="small" label="Expected Company Team Members" type="number" placeholder="e.g. 5"
             value={teamMembers} onChange={e => setTeamMembers(e.target.value)}
-            sx={fieldSx} helperText="Number of recruiters visiting campus"
+            sx={fieldSx}
+            error={!!fieldErrors['selection.team_members']}
+            helperText={fieldErrors['selection.team_members'] || 'Number of recruiters visiting campus'}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField
             fullWidth size="small" label="Interview / Test Rooms Required" type="number" placeholder="e.g. 3"
             value={roomsRequired} onChange={e => setRoomsRequired(e.target.value)}
-            sx={fieldSx} helperText="Number of rooms needed on campus"
+            sx={fieldSx}
+            error={!!fieldErrors['selection.rooms_required']}
+            helperText={fieldErrors['selection.rooms_required'] || 'Number of rooms needed on campus'}
           />
         </Grid>
       </Grid>
 
       {/* Nav */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>
         <Button onClick={onBack} variant="outlined"
           sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#e2e8f0', color: '#64748b' }}>
           ← Previous
         </Button>
-        <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
-          sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
-          Save & Continue
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
+          {onSaveDraft && (
+            <Button onClick={handleSaveDraft} variant="outlined"
+              sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, px: 3, borderColor: '#cbd5e1', color: '#475569' }}>
+              Save draft
+            </Button>
+          )}
+          <Button onClick={handleNext} variant="contained" endIcon={<ArrowForwardIcon />}
+            sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4, background: 'linear-gradient(90deg,#7d0000,#4a0000)', boxShadow: '0 4px 14px rgba(30,64,175,0.3)' }}>
+            Save & Continue
+          </Button>
+        </Box>
       </Box>
     </Box>
   );
