@@ -5,4 +5,4 @@ build
 .next
 out
 coverage
-.DS_Store
+.DS_Storefrontend/.env.local

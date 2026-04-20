@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Box, Typography, Grid, Paper, Button, Chip } from '@mui/material';
+import { Box, Typography, Grid, Paper, Button, Stack } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
@@ -30,7 +30,7 @@ const MOCK_STATS = {
 export default function AdminOverviewPage() {
   const [jnfStats, setJnfStats] = useState(MOCK_STATS);
   const [infStats, setInfStats] = useState(MOCK_STATS);
-  const [alumniStats, setAlumniStats] = useState({ total: 0, submitted: 0 });
+  const [alumniStats, setAlumniStats] = useState({ total: 0 });
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<Record<string, string>>({});
 
@@ -46,7 +46,9 @@ export default function AdminOverviewPage() {
         const { data } = await api.get('/admin/stats');
         setJnfStats(data.jnf);
         setInfStats(data.inf);
-        if (data.alumni) setAlumniStats(data.alumni);
+        if (data.alumni) {
+          setAlumniStats({ total: data.alumni.total ?? 0 });
+        }
       } catch (error) {
         console.error('Failed to fetch admin stats:', error);
       } finally {
@@ -102,45 +104,61 @@ export default function AdminOverviewPage() {
     <DashboardLayout>
       <Box
         sx={{
-          p: { xs: 2, md: 4 },
-          maxWidth: 1280,
+          p: { xs: 2, md: 3.5 },
+          pb: 6,
+          maxWidth: 1200,
           mx: 'auto',
-          bgcolor: '#f3f5fa',
           minHeight: '100%',
+          background: '#f3f5fa',
         }}
       >
-        <Box sx={{ mb: 3.5 }}>
+        <Box
+          sx={{
+            mb: 3,
+            p: { xs: 2.25, sm: 2.75 },
+            borderRadius: 2.5,
+            bgcolor: '#ffffff',
+            border: '1px solid rgba(15, 23, 42, 0.08)',
+            boxShadow: '0 6px 20px rgba(15, 23, 42, 0.04)',
+          }}
+        >
           <Typography
             component="h1"
             sx={{
               fontFamily: SANS,
               fontWeight: 800,
-              fontSize: { xs: '1.35rem', sm: '1.5rem' },
-              color: 'text.primary',
-              letterSpacing: '-0.02em',
+              fontSize: { xs: '1.35rem', sm: '1.55rem' },
+              color: '#0f172a',
+              letterSpacing: '-0.03em',
+              lineHeight: 1.2,
             }}
           >
             Overview
           </Typography>
           <Typography
             variant="body2"
-            sx={{ fontFamily: SANS, color: 'text.secondary', mt: 0.5, maxWidth: 560 }}
+            sx={{
+              fontFamily: SANS,
+              color: 'text.secondary',
+              mt: 1,
+              maxWidth: 520,
+              lineHeight: 1.6,
+            }}
           >
             {firstName}, here are placement-wide counts for job and internship forms, plus alumni
             mentorship.
           </Typography>
         </Box>
 
-        {/* Alumni — brand-aligned, not loud */}
         <Paper
           elevation={0}
           sx={{
-            mb: 3.5,
-            p: { xs: 2, sm: 2.5 },
-            borderRadius: '12px',
-            border: '1px solid rgba(125, 0, 0, 0.12)',
-            background: 'linear-gradient(105deg, #fffefb 0%, #ffffff 48%, #faf8f8 100%)',
-            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+            mb: 4,
+            p: { xs: 2.25, sm: 3 },
+            borderRadius: 3,
+            border: '1px solid rgba(15, 23, 42, 0.07)',
+            bgcolor: '#fff',
+            boxShadow: '0 4px 20px rgba(15, 23, 42, 0.06)',
           }}
         >
           <Box
@@ -149,66 +167,48 @@ export default function AdminOverviewPage() {
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: 2,
+              gap: 2.5,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.25, minWidth: 0 }}>
               <Box
                 sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #8a0303, #580000)',
+                  width: 48,
+                  height: 48,
+                  borderRadius: 2,
+                  background: 'linear-gradient(145deg, #9a0a0a 0%, #5c0000 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  boxShadow: '0 4px 12px rgba(88, 0, 0, 0.2)',
+                  boxShadow: '0 6px 16px rgba(92, 0, 0, 0.22)',
                 }}
               >
-                <PeopleAltIcon sx={{ fontSize: 24, color: '#fff' }} />
+                <PeopleAltIcon sx={{ fontSize: 26, color: '#fff' }} />
               </Box>
               <Box>
                 <Typography
                   sx={{
                     fontFamily: SANS,
                     fontWeight: 800,
-                    fontSize: { xs: '1.5rem', sm: '1.75rem' },
-                    lineHeight: 1.1,
-                    color: 'text.primary',
-                    letterSpacing: '-0.02em',
+                    fontSize: { xs: '1.5rem', sm: '1.8rem' },
+                    lineHeight: 1.05,
+                    color: '#0f172a',
+                    letterSpacing: '-0.03em',
                   }}
                 >
                   {loading ? '—' : alumniStats.total}
                 </Typography>
                 <Typography
-                  component="div"
                   sx={{
                     fontFamily: SANS,
-                    fontSize: '0.875rem',
+                    fontSize: '0.9375rem',
                     color: 'text.secondary',
-                    mt: 0.25,
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 1,
+                    mt: 0.5,
+                    fontWeight: 500,
                   }}
                 >
                   Alumni mentorship applications
-                  {!loading && alumniStats.submitted > 0 && (
-                    <Chip
-                      label={`${alumniStats.submitted} pending`}
-                      size="small"
-                      sx={{
-                        fontFamily: SANS,
-                        fontWeight: 600,
-                        fontSize: 11,
-                        height: 22,
-                        bgcolor: 'rgba(125, 0, 0, 0.08)',
-                        color: '#7d0000',
-                      }}
-                    />
-                  )}
                 </Typography>
               </Box>
             </Box>
@@ -217,15 +217,17 @@ export default function AdminOverviewPage() {
               href="/dashboard/admin/alumni"
               variant="contained"
               color="primary"
+              size="medium"
               endIcon={<ArrowForwardIcon sx={{ fontSize: 18 }} />}
               sx={{
                 fontFamily: SANS,
-                fontWeight: 700,
-                borderRadius: '10px',
-                px: 2.5,
-                py: 1,
+                fontWeight: 600,
+                borderRadius: 2,
+                px: 2,
+                py: 0.8,
                 textTransform: 'none',
                 boxShadow: 'none',
+                '&:hover': { boxShadow: '0 4px 12px rgba(92, 0, 0, 0.2)' },
               }}
             >
               View applications
@@ -233,55 +235,94 @@ export default function AdminOverviewPage() {
           </Box>
         </Paper>
 
-        <Section title="Job notification forms (JNF)">
-          <Grid container spacing={2}>
-            {statCardsData(jnfStats, 'JNF').map((card) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.label}>
-                <StatCard {...card} loading={loading} />
+        <Stack spacing={3}>
+          <SectionCard>
+            <Section kicker="Job postings" title="Job notification forms (JNF)">
+              <Grid container spacing={1.75}>
+                {statCardsData(jnfStats, 'JNF').map((card) => (
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.label}>
+                    <StatCard {...card} loading={loading} />
+                  </Grid>
+                ))}
               </Grid>
-            ))}
-          </Grid>
-        </Section>
+            </Section>
+          </SectionCard>
 
-        <Section title="Internship notification forms (INF)" sx={{ mt: 3.5 }}>
-          <Grid container spacing={2}>
-            {statCardsData(infStats, 'INF').map((card) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.label}>
-                <StatCard {...card} loading={loading} />
+          <SectionCard>
+            <Section kicker="Internships" title="Internship notification forms (INF)">
+              <Grid container spacing={1.75}>
+                {statCardsData(infStats, 'INF').map((card) => (
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.label}>
+                    <StatCard {...card} loading={loading} />
+                  </Grid>
+                ))}
               </Grid>
-            ))}
-          </Grid>
-        </Section>
+            </Section>
+          </SectionCard>
+        </Stack>
       </Box>
     </DashboardLayout>
   );
 }
 
+function SectionCard({ children }: { children: React.ReactNode }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        p: { xs: 2, sm: 2.5 },
+        borderRadius: 2.5,
+        bgcolor: '#ffffff',
+        border: '1px solid rgba(15, 23, 42, 0.08)',
+        boxShadow: '0 6px 18px rgba(15, 23, 42, 0.04)',
+      }}
+    >
+      {children}
+    </Paper>
+  );
+}
+
 function Section({
+  kicker,
   title,
   children,
   sx,
 }: {
+  kicker: string;
   title: string;
   children: React.ReactNode;
   sx?: object;
 }) {
   return (
     <Box sx={sx}>
-      <Typography
-        component="h2"
-        sx={{
-          fontFamily: SANS,
-          fontWeight: 700,
-          fontSize: '0.8125rem',
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
-          color: 'text.secondary',
-          mb: 1.5,
-        }}
-      >
-        {title}
-      </Typography>
+      <Box sx={{ mb: 2.25 }}>
+        <Typography
+          sx={{
+            fontFamily: SANS,
+            fontWeight: 600,
+            fontSize: '0.6875rem',
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: '#8a0303',
+            mb: 0.5,
+          }}
+        >
+          {kicker}
+        </Typography>
+        <Typography
+          component="h2"
+          sx={{
+            fontFamily: SANS,
+            fontWeight: 700,
+            fontSize: '1.0625rem',
+            letterSpacing: '-0.02em',
+            color: '#0f172a',
+            lineHeight: 1.3,
+          }}
+        >
+          {title}
+        </Typography>
+      </Box>
       {children}
     </Box>
   );

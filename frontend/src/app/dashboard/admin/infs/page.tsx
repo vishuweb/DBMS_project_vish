@@ -29,22 +29,28 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import DownloadIcon from '@mui/icons-material/Download';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
-import GroupsIcon from '@mui/icons-material/Groups';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
+import InfStatusChip from '@/components/dashboard/InfStatusChip';
 import api from '@/lib/api';
 
+const LOCATION_LABEL: Record<string, string> = {
+  in_office: 'On-Site',
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+};
+
 const DEPT_COLORS: Record<string, string> = {
-  Engineering: '#8A0303',
-  Analytics: '#8b5cf6',
-  Product: '#f59e0b',
-  'R&D': '#10b981',
+  'Core Engineering': '#8A0303',
+  'IT / Software': '#8b5cf6',
+  'Analytics / Data Science': '#f59e0b',
+  Consulting: '#10b981',
   Finance: '#06b6d4',
   Operations: '#ef4444',
-  'Human Resources': '#ec4899',
-  Infrastructure: '#84cc16',
+  Management: '#ec4899',
+  'R&D': '#84cc16',
+  Others: '#94a3b8',
 };
 
 export default function AdminInfsList() {
@@ -71,10 +77,10 @@ export default function AdminInfsList() {
 
   const filtered = infs.filter((j) => {
     const matchSearch =
-      j.designation?.toLowerCase().includes(search.toLowerCase()) ||
-      j.inf_code?.toLowerCase().includes(search.toLowerCase()) ||
-      j.company?.company_name?.toLowerCase().includes(search.toLowerCase()) ||
-      j.department_function?.toLowerCase().includes(search.toLowerCase());
+      (j.designation ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.inf_code ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.company?.company_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.department_function ?? '').toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || j.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -167,7 +173,7 @@ export default function AdminInfsList() {
             <Table>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  {['Company', 'INF Code', 'Designation & Dept', 'Location', 'Recruits', 'Status', 'Submitted', 'Actions'].map((h) => (
+                  {['Company', 'INF Code', 'Role & Dept', 'Location', 'Duration', 'Start Date', 'Status', 'Submitted', 'Actions'].map((h) => (
                     <TableCell
                       key={h}
                       sx={{ fontWeight: 700, fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, py: 1.5, whiteSpace: 'nowrap' }}
@@ -181,7 +187,7 @@ export default function AdminInfsList() {
                 {loading
                   ? Array.from({ length: 5 }).map((_, i) => (
                       <TableRow key={i}>
-                        {Array.from({ length: 8 }).map((_, j) => (
+                        {Array.from({ length: 9 }).map((_, j) => (
                           <TableCell key={j}><Skeleton height={24} /></TableCell>
                         ))}
                       </TableRow>
@@ -189,7 +195,7 @@ export default function AdminInfsList() {
                   : filtered.length === 0
                   ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                        <TableCell colSpan={9} align="center" sx={{ py: 6 }}>
                           <AssignmentIcon sx={{ fontSize: 48, color: '#cbd5e1', mb: 1, display: 'block', mx: 'auto' }} />
                           <Typography color="text.secondary" variant="body2">
                             No INFs found matching your criteria.
@@ -214,13 +220,14 @@ export default function AdminInfsList() {
 
                         <TableCell>
                           <Typography variant="body2" fontWeight={700} color="#db2777" fontFamily="monospace" fontSize={13}>
-                            {inf.inf_code}
+                            {inf.inf_code || '—'}
                           </Typography>
+                          <Chip label={inf.internship_type || 'Summer'} size="small" sx={{ height: 16, fontSize: 9, mt: 0.5 }} />
                         </TableCell>
 
                         <TableCell>
                           <Typography variant="body2" fontWeight={600} fontSize={13}>
-                            {inf.designation}
+                            {inf.designation || (inf.status === 'draft' ? 'Draft' : '—')}
                           </Typography>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.3 }}>
                             <Box
@@ -232,7 +239,7 @@ export default function AdminInfsList() {
                               }}
                             />
                             <Typography variant="caption" color="text.secondary" fontSize={11}>
-                              {inf.department_function}
+                              {inf.department_function || '—'}
                             </Typography>
                           </Box>
                         </TableCell>
@@ -244,21 +251,32 @@ export default function AdminInfsList() {
                               <Typography variant="body2" fontSize={13} fontWeight={500}>
                                 {inf.location_text || '—'}
                               </Typography>
+                              <Typography variant="caption" color="text.secondary" fontSize={11}>
+                                {LOCATION_LABEL[inf.location_type] || inf.location_type || '—'}
+                              </Typography>
                             </Box>
                           </Box>
                         </TableCell>
 
                         <TableCell>
+                          <Typography variant="body2" fontSize={13}>
+                            {inf.duration_weeks ? `${inf.duration_weeks} Weeks` : '—'}
+                          </Typography>
+                        </TableCell>
+
+                        <TableCell>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <GroupsIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                            <CalendarMonthIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                             <Typography variant="body2" fontSize={13}>
-                              {inf.min_recruits ?? '?'} – {inf.max_recruits ?? '?'}
+                              {inf.start_date
+                                ? new Date(inf.start_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                : '—'}
                             </Typography>
                           </Box>
                         </TableCell>
 
                         <TableCell>
-                          <JnfStatusChip status={inf.status} />
+                          <InfStatusChip status={inf.status} />
                         </TableCell>
 
                         <TableCell>

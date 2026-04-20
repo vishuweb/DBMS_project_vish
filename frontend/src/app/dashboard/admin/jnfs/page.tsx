@@ -27,7 +27,6 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import SearchIcon from '@mui/icons-material/Search';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import DownloadIcon from '@mui/icons-material/Download';
-import FilterListIcon from '@mui/icons-material/FilterList';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import GroupsIcon from '@mui/icons-material/Groups';
@@ -44,14 +43,15 @@ const LOCATION_LABEL: Record<string, string> = {
 };
 
 const DEPT_COLORS: Record<string, string> = {
-  Engineering: '#8A0303',
-  Analytics: '#8b5cf6',
-  Product: '#f59e0b',
-  'R&D': '#10b981',
+  'Core Engineering': '#8A0303',
+  'IT / Software': '#8b5cf6',
+  'Analytics / Data Science': '#f59e0b',
+  Consulting: '#10b981',
   Finance: '#06b6d4',
   Operations: '#ef4444',
-  'Human Resources': '#ec4899',
-  Infrastructure: '#84cc16',
+  Management: '#ec4899',
+  'R&D': '#84cc16',
+  Others: '#94a3b8',
 };
 
 export default function AdminJnfsList() {
@@ -78,10 +78,10 @@ export default function AdminJnfsList() {
 
   const filtered = jnfs.filter((j) => {
     const matchSearch =
-      j.designation?.toLowerCase().includes(search.toLowerCase()) ||
-      j.jnf_code?.toLowerCase().includes(search.toLowerCase()) ||
-      j.company?.company_name?.toLowerCase().includes(search.toLowerCase()) ||
-      j.department_function?.toLowerCase().includes(search.toLowerCase());
+      (j.designation ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.jnf_code ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.company?.company_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (j.department_function ?? '').toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || j.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -174,7 +174,7 @@ export default function AdminJnfsList() {
             <Table>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  {['Company', 'JNF Code', 'Designation & Dept', 'Location', 'Recruits', 'Status', 'Submitted', 'Actions'].map((h) => (
+                  {['Company', 'JNF Code', 'Designation & Dept', 'Location', 'Recruits', 'Joining Date', 'Status', 'Submitted', 'Actions'].map((h) => (
                     <TableCell
                       key={h}
                       sx={{ fontWeight: 700, fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, py: 1.5, whiteSpace: 'nowrap' }}
@@ -188,7 +188,7 @@ export default function AdminJnfsList() {
                 {loading
                   ? Array.from({ length: 5 }).map((_, i) => (
                       <TableRow key={i}>
-                        {Array.from({ length: 8 }).map((_, j) => (
+                        {Array.from({ length: 9 }).map((_, j) => (
                           <TableCell key={j}><Skeleton height={24} /></TableCell>
                         ))}
                       </TableRow>
@@ -196,7 +196,7 @@ export default function AdminJnfsList() {
                   : filtered.length === 0
                   ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                        <TableCell colSpan={9} align="center" sx={{ py: 6 }}>
                           <AssignmentIcon sx={{ fontSize: 48, color: '#cbd5e1', mb: 1, display: 'block', mx: 'auto' }} />
                           <Typography color="text.secondary" variant="body2">
                             No JNFs found matching your criteria.
@@ -223,14 +223,14 @@ export default function AdminJnfsList() {
                         {/* JNF Code */}
                         <TableCell>
                           <Typography variant="body2" fontWeight={700} color="#7d0000" fontFamily="monospace" fontSize={13}>
-                            {jnf.jnf_code}
+                            {jnf.jnf_code || '—'}
                           </Typography>
                         </TableCell>
 
                         {/* Designation */}
                         <TableCell>
                           <Typography variant="body2" fontWeight={600} fontSize={13}>
-                            {jnf.designation}
+                            {jnf.designation || (jnf.status === 'draft' ? 'Draft' : '—')}
                           </Typography>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.3 }}>
                             <Box
@@ -242,7 +242,7 @@ export default function AdminJnfsList() {
                               }}
                             />
                             <Typography variant="caption" color="text.secondary" fontSize={11}>
-                              {jnf.department_function}
+                              {jnf.department_function || '—'}
                             </Typography>
                           </Box>
                         </TableCell>
@@ -255,6 +255,9 @@ export default function AdminJnfsList() {
                               <Typography variant="body2" fontSize={13} fontWeight={500}>
                                 {jnf.location_text || '—'}
                               </Typography>
+                              <Typography variant="caption" color="text.secondary" fontSize={11}>
+                                {jnf.location_type ? (LOCATION_LABEL[jnf.location_type] || jnf.location_type) : '—'}
+                              </Typography>
                             </Box>
                           </Box>
                         </TableCell>
@@ -265,6 +268,18 @@ export default function AdminJnfsList() {
                             <GroupsIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                             <Typography variant="body2" fontSize={13}>
                               {jnf.min_recruits ?? '?'} – {jnf.max_recruits ?? '?'}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+
+                        {/* Joining Date */}
+                        <TableCell>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <CalendarMonthIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                            <Typography variant="body2" fontSize={13}>
+                              {jnf.joining_date
+                                ? new Date(jnf.joining_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                : '—'}
                             </Typography>
                           </Box>
                         </TableCell>
