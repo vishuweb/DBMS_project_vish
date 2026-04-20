@@ -22,7 +22,7 @@
 
         /* ─── PAGE SETUP ────────────────────────────────────────────── */
         @page {
-            margin: 20mm 15mm 25mm 15mm;
+            margin: 20mm 15mm 30mm 15mm;
         }
 
         /* ─── HEADER ────────────────────────────────────────────────── */
@@ -104,7 +104,7 @@
         /* ─── SECTIONS ──────────────────────────────────────────────── */
         .section {
             margin-bottom: 14px;
-            page-break-inside: avoid;
+            page-break-inside: auto;
         }
 
         .section-title {
@@ -164,6 +164,7 @@
             border-collapse: collapse;
             margin-bottom: 8px;
             font-size: 9px;
+            table-layout: fixed;
         }
 
         .data-table th {
@@ -181,6 +182,8 @@
             padding: 5px 8px;
             border-bottom: 1px solid #eee;
             vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
         }
 
         .data-table tr:nth-child(even) td {

@@ -170,8 +170,8 @@ export default function DeclarationTab({ formData, updateForm, onBack, jnfId, on
         return 'in_office';
       })(),
       location_text:       fd.place_of_posting ?? '',
-      min_recruits:        fd.min_hires ? Number(fd.min_hires) : null,
-      max_recruits:        fd.expected_hires ? Number(fd.expected_hires) : null,
+      min_recruits:        fd.min_hires !== '' && fd.min_hires != null ? Number(fd.min_hires) : null,
+      max_recruits:        fd.expected_hires !== '' && fd.expected_hires != null ? Number(fd.expected_hires) : null,
       currency_type:       (fd.salary as { currency?: string } | undefined)?.currency ?? 'INR (₹)',
       bond_details:        fd.bond_details ?? null,
       additional_details:  fd.additional_info ?? null,

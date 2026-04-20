@@ -7,7 +7,7 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; line-height: 1.5; color: #1a1a1a; background: #fff; }
-        @page { margin: 20mm 15mm 25mm 15mm; }
+        @page { margin: 20mm 15mm 30mm 15mm; }
         .header { text-align: center; border-bottom: 3px solid #7d0000; padding-bottom: 12px; margin-bottom: 16px; }
         .header-institute { font-size: 18px; font-weight: bold; color: #7d0000; letter-spacing: 1px; margin-bottom: 2px; }
         .header-subtitle { font-size: 11px; color: #555; margin-bottom: 1px; }
@@ -18,16 +18,16 @@
         .meta-bar td { padding: 2px 8px; font-size: 9.5px; border: none; }
         .meta-label { font-weight: bold; color: #7d0000; text-transform: uppercase; font-size: 8px; letter-spacing: 0.5px; }
         .meta-value { font-weight: 600; color: #333; font-size: 10px; }
-        .section { margin-bottom: 14px; page-break-inside: avoid; }
+        .section { margin-bottom: 14px; page-break-inside: auto; }
         .section-title { font-size: 11px; font-weight: bold; color: #7d0000; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 2px solid #7d0000; padding-bottom: 4px; margin-bottom: 8px; }
         .section-number { display: inline-block; background: #7d0000; color: #fff; width: 18px; height: 18px; text-align: center; line-height: 18px; border-radius: 3px; font-size: 9px; font-weight: bold; margin-right: 6px; }
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
         .info-table td { padding: 5px 8px; font-size: 9.5px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
         .info-table .label { width: 30%; font-weight: 600; color: #555; background: #fafafa; }
         .info-table .value { width: 70%; color: #1a1a1a; }
-        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 9px; }
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 9px; table-layout: fixed; }
         .data-table th { background: #7d0000; color: #fff; padding: 6px 8px; text-align: left; font-weight: 600; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; }
-        .data-table td { padding: 5px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+        .data-table td { padding: 5px 8px; border-bottom: 1px solid #eee; vertical-align: top; word-wrap: break-word; overflow-wrap: anywhere; }
         .data-table tr:nth-child(even) td { background: #fafafa; }
         .tag { display: inline-block; background: #fdf2f2; color: #7d0000; padding: 2px 8px; border-radius: 3px; font-size: 8.5px; font-weight: 600; margin: 1px 2px; border: 1px solid #e8c4c4; }
         .tag-green { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }

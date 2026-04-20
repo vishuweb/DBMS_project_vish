@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box, Typography, Paper, Button, Stepper, Step, StepLabel, StepConnector,
-  stepConnectorClasses, Chip, Alert,
+  stepConnectorClasses, Chip, Alert, LinearProgress,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import Link from 'next/link';
@@ -17,6 +17,7 @@ import GavelIcon from '@mui/icons-material/Gavel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import CircularProgress from '@mui/material/CircularProgress';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import InternshipProfileTab from '@/components/inf/InternshipProfileTab';
@@ -151,6 +152,8 @@ function NewInfContent() {
   const [isRevertedEdit, setIsRevertedEdit] = useState(false);
   const [revertFeedback, setRevertFeedback] = useState<string | null>(null);
   const [isSubmittedOneRevision, setIsSubmittedOneRevision] = useState(false);
+  const [tempDraftLoaded, setTempDraftLoaded] = useState(false);
+  const progressPct = Math.round((activeStep / (STEPS.length - 1)) * 100);
 
   const updateForm = useCallback((data: Record<string, unknown>) => {
     setFormData((prev) => ({ ...prev, ...data }));
@@ -159,6 +162,27 @@ function NewInfContent() {
   useEffect(() => {
     if (!idFromUrl) {
       setLoadingInf(false);
+      (async () => {
+        const companyId = getCompanyId();
+        if (!companyId) {
+          setTempDraftLoaded(true);
+          return;
+        }
+        try {
+          const res = await api.get('/wizard-temp-draft', {
+            params: { company_id: companyId, form_type: 'inf' },
+          });
+          const d = res.data?.data as { form_data?: Record<string, unknown>; current_step?: number } | null;
+          if (d?.form_data && Object.keys(d.form_data).length > 0) {
+            setFormData(d.form_data);
+            if (typeof d.current_step === 'number') setActiveStep(d.current_step);
+          }
+        } catch {
+          // ignore temp draft load failures
+        } finally {
+          setTempDraftLoaded(true);
+        }
+      })();
       return;
     }
     let cancelled = false;
@@ -197,6 +221,21 @@ function NewInfContent() {
     return () => { cancelled = true; };
   }, [idFromUrl, router]);
 
+  const saveTempDraft = useCallback(async (data: Record<string, unknown>, step: number) => {
+    const companyId = getCompanyId();
+    if (!companyId) return;
+    try {
+      await api.post('/wizard-temp-draft', {
+        company_id: companyId,
+        form_type: 'inf',
+        current_step: step,
+        form_data: data,
+      });
+    } catch {
+      // ignore temp draft save failures
+    }
+  }, []);
+
   const persistDraft = useCallback(
     async (data: Record<string, unknown>, step: number, currentInfId: number | null) => {
       const companyId = getCompanyId();
@@ -224,14 +263,23 @@ function NewInfContent() {
             router.replace(`/dashboard/infs/new?id=${newId}`, { scroll: false });
           }
         }
+        await saveTempDraft(data, step);
         setSaveStatus('saved');
         setLastSaved(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
       } catch {
         setSaveStatus('error');
       }
     },
-    [router]
+    [router, saveTempDraft]
   );
+
+  useEffect(() => {
+    if (idFromUrl || !tempDraftLoaded) return;
+    const timer = setTimeout(() => {
+      void saveTempDraft(formData, activeStep);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [formData, activeStep, idFromUrl, tempDraftLoaded, saveTempDraft]);
 
   const handleSaveDraft = useCallback(
     async (patch?: Record<string, unknown>) => {
@@ -327,6 +375,26 @@ function NewInfContent() {
           <Box sx={{ ml: 'auto' }}>
             <SaveIndicator status={saveStatus} lastSaved={lastSaved} />
           </Box>
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<RestartAltIcon />}
+            onClick={async () => {
+              setFormData({});
+              setActiveStep(0);
+              setStepErrors([]);
+              setFieldErrors({});
+              const companyId = getCompanyId();
+              if (companyId) {
+                try {
+                  await api.delete('/wizard-temp-draft', { params: { company_id: companyId, form_type: 'inf' } });
+                } catch { /* ignore */ }
+              }
+            }}
+            sx={{ textTransform: 'none', borderRadius: 2 }}
+          >
+            Reset form
+          </Button>
         </Box>
 
         <Box sx={{ mb: 3 }}>
@@ -336,6 +404,29 @@ function NewInfContent() {
           <Typography variant="body2" color="text.secondary">
             Save & Continue checks this step, then moves forward. Save draft keeps your progress without validation (shown in My INFs as draft).
           </Typography>
+          <Box sx={{ mt: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.8 }}>
+              <Typography variant="body2" fontWeight={700} color="#4a0000">
+                Form completed
+              </Typography>
+              <Typography variant="body2" fontWeight={700} color="#4a0000">
+                {progressPct}%
+              </Typography>
+            </Box>
+            <LinearProgress
+              variant="determinate"
+              value={progressPct}
+              sx={{
+                height: 9,
+                borderRadius: 999,
+                bgcolor: '#f1f5f9',
+                '& .MuiLinearProgress-bar': {
+                  borderRadius: 999,
+                  background: 'linear-gradient(90deg,#7d0000,#8A0303)',
+                },
+              }}
+            />
+          </Box>
         </Box>
 
         {revertFeedback && (

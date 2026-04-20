@@ -75,6 +75,49 @@ class JnfWizardController extends Controller
     }
 
     /**
+     * Duplicate an existing JNF into a fresh draft for editing.
+     * POST /api/jnfs/{jnf}/duplicate
+     */
+    public function duplicate(Request $request, Jnf $jnf): JsonResponse
+    {
+        $validated = $request->validate([
+            'company_id' => 'required|integer|exists:companies,id',
+        ]);
+
+        if ((int) $jnf->company_id !== (int) $validated['company_id']) {
+            return response()->json(['message' => 'This JNF does not belong to your company.'], 403);
+        }
+
+        if ($jnf->status === 'draft') {
+            return response()->json(['message' => 'Draft JNFs are already editable.'], 422);
+        }
+
+        $form = is_array($jnf->wizard_form_data) && count($jnf->wizard_form_data) > 0
+            ? $jnf->wizard_form_data
+            : $this->mapJnfToWizardFallback($jnf);
+
+        $attrs = $this->mapWizardToAttributes($form);
+        $attrs['company_id'] = $jnf->company_id;
+        $attrs['status'] = 'draft';
+        $attrs['current_step'] = 0;
+        $attrs['wizard_form_data'] = $form;
+        $attrs['jnf_code'] = null;
+        $attrs['submitted_at'] = null;
+        $attrs['approved_at'] = null;
+        $attrs['approved_by'] = null;
+        $attrs['rejection_reason'] = null;
+        $attrs['admin_notes'] = null;
+        $attrs['recruiter_self_edit_consumed'] = false;
+
+        $draft = Jnf::create($attrs);
+
+        return response()->json([
+            'message' => 'JNF duplicated as draft.',
+            'data' => $draft,
+        ], 201);
+    }
+
+    /**
      * Map React wizard JSON to denormalized jnfs columns for list views.
      */
     private function mapWizardToAttributes(array $w): array
@@ -110,6 +153,31 @@ class JnfWizardController extends Controller
             'currency_type'         => $currency,
             'bond_details'          => $w['bond_details'] ?? null,
             'additional_details'    => $w['additional_info'] ?? null,
+        ];
+    }
+
+    private function mapJnfToWizardFallback(Jnf $jnf): array
+    {
+        return [
+            'job_title' => $jnf->designation ?? '',
+            'designation' => $jnf->designation ?? '',
+            'domain' => $jnf->department_function ?? '',
+            'job_description' => $jnf->job_description ?? '',
+            'responsibilities' => $jnf->responsibilities ?? '',
+            'skills' => array_values(array_filter(array_map('trim', explode(',', (string) ($jnf->skills_required ?? ''))))),
+            'place_of_posting' => $jnf->location_text ?? '',
+            'location_mode' => match ($jnf->location_type) {
+                'remote' => 'Remote',
+                'hybrid' => 'Hybrid',
+                default => 'Onsite',
+            },
+            'min_hires' => $jnf->min_recruits ?? '',
+            'expected_hires' => $jnf->max_recruits ?? '',
+            'additional_info' => $jnf->additional_details ?? '',
+            'bond_details' => $jnf->bond_details ?? '',
+            'salary' => [
+                'currency' => $jnf->currency_type ?? 'INR (₹)',
+            ],
         ];
     }
 }

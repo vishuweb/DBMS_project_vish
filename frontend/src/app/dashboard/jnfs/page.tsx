@@ -16,6 +16,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DownloadIcon from '@mui/icons-material/Download';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -56,6 +57,7 @@ export default function JnfsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [deleteTarget, setDeleteTarget] = useState<Jnf | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
 
   useEffect(() => {
     if (isStoredAdmin()) {
@@ -109,6 +111,27 @@ export default function JnfsPage() {
       window.alert(msg);
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const duplicateJnf = async (source: Jnf) => {
+    const companyId = getCompanyId();
+    if (!companyId) {
+      window.alert('Could not determine your company. Please log in again.');
+      return;
+    }
+    setDuplicatingId(Number(source.id));
+    try {
+      const res = await api.post(`/jnfs/${source.id}/duplicate`, { company_id: companyId });
+      const newId = res.data?.data?.id;
+      if (!newId) throw new Error('Draft id missing');
+      router.push(`/dashboard/jnfs/new?id=${newId}`);
+    } catch (e: unknown) {
+      const ax = e as { response?: { data?: { message?: string; error?: string } } };
+      const msg = ax.response?.data?.error || ax.response?.data?.message || 'Could not duplicate JNF.';
+      window.alert(msg);
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -351,6 +374,20 @@ export default function JnfsPage() {
                                 >
                                   <DownloadIcon fontSize="small" />
                                 </IconButton>
+                              </Tooltip>
+                            )}
+                            {jnf.status !== 'draft' && (
+                              <Tooltip title="Duplicate as Draft">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    disabled={duplicatingId === Number(jnf.id)}
+                                    onClick={() => { void duplicateJnf(jnf); }}
+                                    sx={{ bgcolor: '#eef2ff', color: '#4338ca', '&:hover': { bgcolor: '#e0e7ff' }, borderRadius: '8px' }}
+                                  >
+                                    <ContentCopyIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
                             )}
                             {jnf.status !== 'approved' && (

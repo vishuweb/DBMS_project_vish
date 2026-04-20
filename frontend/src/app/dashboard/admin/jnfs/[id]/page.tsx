@@ -37,9 +37,18 @@ import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
 import EligibilityWizardDisplay from '@/components/shared/EligibilityWizardDisplay';
 
-const formatLPA = (val: number | null) => {
-  if (!val) return '—';
-  return `₹${(val / 100000).toFixed(2)} LPA`;
+const formatLPA = (val: number | string | null | undefined) => {
+  if (val === null || val === undefined || val === '') return '—';
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '—';
+  return `₹${(n / 100000).toFixed(2)} LPA`;
+};
+
+const formatMoney = (val: number | string | null | undefined) => {
+  if (val === null || val === undefined || val === '') return '—';
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '—';
+  return `₹${n.toLocaleString('en-IN')}`;
 };
 
 function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
@@ -142,6 +151,31 @@ export default function AdminJnfDetail() {
       </DashboardLayout>
     );
   }
+
+  const wizardSalary = (jnf.wizard_form_data?.salary ?? {}) as Record<string, unknown>;
+  const wizardRows = (wizardSalary.rows ?? {}) as Record<string, { ctc?: string; base?: string; takehome?: string }>;
+  const hasApiSalary = Array.isArray(jnf.allowed_programs) && jnf.allowed_programs.length > 0;
+  const salaryRows = hasApiSalary
+    ? (jnf.allowed_programs as any[]).map((ap) => ({
+        key: String(ap.id ?? ap.program_department_map?.id ?? ap.program_department_map?.display_name ?? ap.id),
+        program: ap.program_department_map?.display_name || `Program #${ap.id}`,
+        ctc: formatLPA(ap.salary_detail?.ctc_per_annum),
+        base: formatLPA(ap.salary_detail?.base_salary_per_annum),
+        monthlyFixed: formatMoney(ap.salary_detail?.monthly_fixed_salary),
+        joiningBonus: formatMoney(ap.salary_detail?.one_time_bonus),
+        retentionBonus: formatMoney(ap.salary_detail?.retention_bonus),
+        esops: formatMoney(ap.salary_detail?.esops),
+      }))
+    : Object.entries(wizardRows).map(([prog, row]) => ({
+        key: prog,
+        program: prog === 'all' ? 'All Programs' : prog,
+        ctc: formatLPA(row?.ctc),
+        base: formatLPA(row?.base),
+        monthlyFixed: formatMoney(row?.takehome),
+        joiningBonus: '—',
+        retentionBonus: '—',
+        esops: '—',
+      }));
 
   return (
     <DashboardLayout>
@@ -283,14 +317,14 @@ export default function AdminJnfDetail() {
               <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
                 Currency: {jnf.currency_type || 'INR'}
               </Typography>
-              {(jnf.allowed_programs || []).length === 0 && (
+              {salaryRows.length === 0 && (
                 <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
                   No salary details have been added for this JNF.
                 </Typography>
               )}
-              {(jnf.allowed_programs || []).map((ap: any) => (
+              {salaryRows.map((row) => (
                 <Box
-                  key={ap.id}
+                  key={row.key}
                   sx={{
                     mb: 2,
                     p: 2,
@@ -301,13 +335,16 @@ export default function AdminJnfDetail() {
                   }}
                 >
                   <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1.5}>
-                    {ap.program_department_map?.display_name || `Program #${ap.id}`}
+                    {row.program}
                   </Typography>
                   <Grid container spacing={1.5}>
                     {[
-                      { label: 'CTC / Annum', value: formatLPA(ap.salary_detail?.ctc_per_annum) },
-                      { label: 'Base Salary', value: formatLPA(ap.salary_detail?.base_salary_per_annum) },
-                      { label: 'Monthly Fixed', value: ap.salary_detail?.monthly_fixed_salary ? `₹${ap.salary_detail.monthly_fixed_salary.toLocaleString()}` : '—' },
+                      { label: 'CTC / Annum', value: row.ctc },
+                      { label: 'Base Salary', value: row.base },
+                      { label: 'Monthly Fixed', value: row.monthlyFixed },
+                      { label: 'Joining Bonus', value: row.joiningBonus },
+                      { label: 'Retention Bonus', value: row.retentionBonus },
+                      { label: 'ESOPs', value: row.esops },
                     ].map(({ label, value }) => (
                       <Grid size={{ xs: 6, sm: 4 }} key={label}>
                         <Box sx={{ p: 1.5, bgcolor: '#fff', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.05)' }}>

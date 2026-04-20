@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\PdfParseController;
 use App\Http\Controllers\Api\JnfDraftController;
 use App\Http\Controllers\Api\JnfWizardController;
 use App\Http\Controllers\Api\InfWizardController;
+use App\Http\Controllers\Api\FormTempDraftController;
 
 Route::get('/pdf/jnf/{id}', [PdfController::class, 'downloadJnf']);
 Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
@@ -32,6 +33,11 @@ Route::get('/jnf-draft', [JnfDraftController::class, 'load']);
 // Delete draft after successful final submission
 Route::delete('/jnf-draft', [JnfDraftController::class, 'destroy']);
 // ─────────────────────────────────────────────────────────────────────────────
+
+// Generic temp drafts (survive refresh for JNF/INF wizard)
+Route::post('/wizard-temp-draft', [FormTempDraftController::class, 'save']);
+Route::get('/wizard-temp-draft', [FormTempDraftController::class, 'load']);
+Route::delete('/wizard-temp-draft', [FormTempDraftController::class, 'destroy']);
 
 Route::post('/companies', [CompanyController::class, 'store']);
 Route::get('/profile', [ProfileController::class, 'show']);
@@ -54,6 +60,7 @@ Route::get('/jnfs', [JnfController::class, 'index']);
 Route::post('/jnfs', [JnfController::class, 'store']);
 Route::post('/jnfs/wizard/draft', [JnfWizardController::class, 'store']);
 Route::put('/jnfs/{jnf}/wizard/draft', [JnfWizardController::class, 'update']);
+Route::post('/jnfs/{jnf}/duplicate', [JnfWizardController::class, 'duplicate']);
 Route::post('/jnfs/{jnf}/finalize', [JnfController::class, 'finalize']);
 Route::get('/jnfs/{jnf}', [JnfController::class, 'show']);
 Route::put('/jnfs/{jnf}', [JnfController::class, 'update']);
@@ -63,6 +70,7 @@ Route::get('/infs', [InfController::class, 'index']);
 Route::post('/infs', [InfController::class, 'store']);
 Route::post('/infs/wizard/draft', [InfWizardController::class, 'store']);
 Route::put('/infs/{inf}/wizard/draft', [InfWizardController::class, 'update']);
+Route::post('/infs/{inf}/duplicate', [InfWizardController::class, 'duplicate']);
 Route::post('/infs/{inf}/finalize', [InfController::class, 'finalize']);
 Route::get('/infs/{inf}', [InfController::class, 'show']);
 Route::put('/infs/{inf}', [InfController::class, 'update']);

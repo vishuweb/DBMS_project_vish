@@ -146,7 +146,9 @@ class JnfPdfService
 
     private function formatSalary(Jnf $jnf): array
     {
-        $currency = $jnf->currency_type ?: 'INR';
+        $wizard = is_array($jnf->wizard_form_data) ? $jnf->wizard_form_data : [];
+        $wizardSalary = is_array($wizard['salary'] ?? null) ? $wizard['salary'] : [];
+        $currency = $jnf->currency_type ?: ($wizardSalary['currency'] ?? 'INR');
         $programs = ($jnf->allowedPrograms ?? collect())->map(function ($ap) use ($currency) {
             $sal = $ap->salaryDetail;
             $displayName = $ap->display_name
@@ -168,6 +170,25 @@ class JnfPdfService
                 'additional_info'  => $sal->salary_additional_info ?? null,
             ];
         })->toArray();
+
+        if (empty($programs)) {
+            $rows = is_array($wizardSalary['rows'] ?? null) ? $wizardSalary['rows'] : [];
+            foreach ($rows as $program => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $programs[] = [
+                    'program' => $program === 'all' ? 'All Programs' : (string) $program,
+                    'ctc' => $this->formatCurrency($row['ctc'] ?? null, $currency),
+                    'base_salary' => $this->formatCurrency($row['base'] ?? null, $currency),
+                    'monthly_fixed' => $this->formatCurrency($row['takehome'] ?? null, $currency),
+                    'joining_bonus' => 'N/A',
+                    'retention_bonus' => 'N/A',
+                    'esops' => 'N/A',
+                    'additional_info' => null,
+                ];
+            }
+        }
 
         return [
             'currency' => $currency,
@@ -252,9 +273,15 @@ class JnfPdfService
 
     private function formatCurrency($value, string $currency = 'INR'): string
     {
-        if (!$value || $value == 0) {
+        if ($value === null || $value === '') {
             return 'N/A';
         }
+
+        if (!is_numeric($value)) {
+            return 'N/A';
+        }
+
+        $num = (float) $value;
 
         $symbol = match ($currency) {
             'INR' => '₹',
@@ -265,10 +292,10 @@ class JnfPdfService
         };
 
         // Format as LPA for INR if >= 100000
-        if ($currency === 'INR' && $value >= 100000) {
-            return $symbol . number_format($value / 100000, 2) . ' LPA';
+        if ($currency === 'INR' && $num >= 100000) {
+            return $symbol . number_format($num / 100000, 2) . ' LPA';
         }
 
-        return $symbol . number_format($value, 0);
+        return $symbol . number_format($num, 0);
     }
 }

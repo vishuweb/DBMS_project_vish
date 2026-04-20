@@ -140,7 +140,9 @@ class InfPdfService
 
     private function formatStipend(Inf $inf): array
     {
-        $currency = $inf->currency_type ?: 'INR (₹)';
+        $wizard = is_array($inf->wizard_form_data) ? $inf->wizard_form_data : [];
+        $wizardStipend = is_array($wizard['stipend'] ?? null) ? $wizard['stipend'] : [];
+        $currency = $inf->currency_type ?: ($wizardStipend['currency'] ?? 'INR (₹)');
 
         $programs = ($inf->allowedPrograms ?? collect())->map(function ($ap) use ($currency) {
             $sd = $ap->stipendDetail;
@@ -163,10 +165,26 @@ class InfPdfService
             ? $this->formatMoney((float) $inf->stipend_monthly, $currency)
             : null;
 
+        if (empty($programs)) {
+            $rows = is_array($wizardStipend['rows'] ?? null) ? $wizardStipend['rows'] : [];
+            foreach ($rows as $program => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $monthly = $row['monthly_stipend'] ?? null;
+                $total = $row['total_stipend'] ?? null;
+                $programs[] = [
+                    'program' => $program === 'all' ? 'All Programs' : (string) $program,
+                    'monthly_stipend' => ($monthly !== null && $monthly !== '') ? $this->formatMoney((float) $monthly, $currency) : 'N/A',
+                    'total_stipend' => ($total !== null && $total !== '') ? $this->formatMoney((float) $total, $currency) : 'N/A',
+                ];
+            }
+        }
+
         return [
             'currency'       => $currency,
-            'base_monthly'   => $baseMonthly,
-            'stipend_breakup'=> $inf->stipend_breakup ?: null,
+            'base_monthly'   => $baseMonthly ?: (($wizardStipend['stipend_monthly'] ?? null) !== null && ($wizardStipend['stipend_monthly'] ?? '') !== '' ? $this->formatMoney((float) $wizardStipend['stipend_monthly'], $currency) : null),
+            'stipend_breakup'=> $inf->stipend_breakup ?: ($wizardStipend['stipend_breakup'] ?? null),
             'programs'       => $programs,
         ];
     }
