@@ -81,6 +81,15 @@ type FormState = {
   poc2_landline: string;
 };
 
+const MOBILE_REGEX = /^[6-9]\d{9}$/;
+const MOBILE_FIELDS: (keyof FormState)[] = [
+  'recruiter_phone',
+  'recruiter_alt_phone',
+  'head_ta_phone',
+  'poc1_phone',
+  'poc2_phone',
+];
+
 const initialForm: FormState = {
   draft_id: null,
 
@@ -149,9 +158,14 @@ export default function RegisterPage() {
   const handleChange =
     (field: keyof FormState) =>
       (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const rawValue = event.target.value;
+        const value = MOBILE_FIELDS.includes(field)
+          ? rawValue.replace(/\D/g, '').slice(0, 10)
+          : rawValue;
+
         setForm((prev) => ({
           ...prev,
-          [field]: event.target.value,
+          [field]: value,
         }));
       };
 
@@ -170,6 +184,8 @@ export default function RegisterPage() {
 
     return hasMinLength && hasLetter && hasDigit;
   };
+
+  const isValidMobile = (value: string) => MOBILE_REGEX.test(value.trim());
 
   const validateStep = () => {
     const newErrors: Record<string, string> = {};
@@ -194,6 +210,12 @@ export default function RegisterPage() {
 
       if (!form.recruiter_phone.trim()) {
         newErrors.recruiter_phone = 'Contact number is required';
+      } else if (!isValidMobile(form.recruiter_phone)) {
+        newErrors.recruiter_phone = 'Enter a valid 10-digit mobile number';
+      }
+
+      if (form.recruiter_alt_phone.trim() && !isValidMobile(form.recruiter_alt_phone)) {
+        newErrors.recruiter_alt_phone = 'Enter a valid 10-digit mobile number';
       }
 
       if (!form.password.trim()) {
@@ -231,17 +253,23 @@ export default function RegisterPage() {
       if (!form.head_ta_designation.trim()) newErrors.head_ta_designation = 'Head Talent Acquisition designation is required';
       if (!form.head_ta_email.trim()) newErrors.head_ta_email = 'Head Talent Acquisition email is required';
       if (!form.head_ta_phone.trim()) newErrors.head_ta_phone = 'Head Talent Acquisition mobile is required';
+      else if (!isValidMobile(form.head_ta_phone)) newErrors.head_ta_phone = 'Enter a valid 10-digit mobile number';
 
       if (!form.poc1_name.trim()) newErrors.poc1_name = 'Primary contact name is required';
       if (!form.poc1_designation.trim()) newErrors.poc1_designation = 'Primary contact designation is required';
       if (!form.poc1_email.trim()) newErrors.poc1_email = 'Primary contact email is required';
       if (!form.poc1_phone.trim()) newErrors.poc1_phone = 'Primary contact mobile is required';
+      else if (!isValidMobile(form.poc1_phone)) newErrors.poc1_phone = 'Enter a valid 10-digit mobile number';
 
       if (form.poc2_email && !form.poc2_name.trim()) {
         newErrors.poc2_name = 'Secondary contact name is required if email is entered';
       }
       if (form.poc2_name && !form.poc2_email.trim()) {
         newErrors.poc2_email = 'Secondary contact email is required if name is entered';
+      }
+
+      if (form.poc2_phone.trim() && !isValidMobile(form.poc2_phone)) {
+        newErrors.poc2_phone = 'Enter a valid 10-digit mobile number';
       }
     }
 
@@ -499,10 +527,10 @@ export default function RegisterPage() {
           <TextField fullWidth label="Designation" margin="normal" value={form.recruiter_designation} onChange={handleChange('recruiter_designation')} error={!!errors.recruiter_designation} helperText={errors.recruiter_designation} sx={textFieldSx} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Contact Number (+91)" margin="normal" value={form.recruiter_phone} onChange={handleChange('recruiter_phone')} error={!!errors.recruiter_phone} helperText={errors.recruiter_phone} sx={textFieldSx} />
+          <TextField fullWidth label="Contact Number (+91)" margin="normal" value={form.recruiter_phone} onChange={handleChange('recruiter_phone')} error={!!errors.recruiter_phone} helperText={errors.recruiter_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Alternative Mobile" margin="normal" value={form.recruiter_alt_phone} onChange={handleChange('recruiter_alt_phone')} sx={textFieldSx} />
+          <TextField fullWidth label="Alternative Mobile" margin="normal" value={form.recruiter_alt_phone} onChange={handleChange('recruiter_alt_phone')} error={!!errors.recruiter_alt_phone} helperText={errors.recruiter_alt_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <TextField
@@ -603,7 +631,7 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.head_ta_name} onChange={handleChange('head_ta_name')} error={!!errors.head_ta_name} helperText={errors.head_ta_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.head_ta_designation} onChange={handleChange('head_ta_designation')} error={!!errors.head_ta_designation} helperText={errors.head_ta_designation} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.head_ta_email} onChange={handleChange('head_ta_email')} error={!!errors.head_ta_email} helperText={errors.head_ta_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.head_ta_landline} onChange={handleChange('head_ta_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
@@ -614,7 +642,7 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc1_name} onChange={handleChange('poc1_name')} error={!!errors.poc1_name} helperText={errors.poc1_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc1_designation} onChange={handleChange('poc1_designation')} error={!!errors.poc1_designation} helperText={errors.poc1_designation} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc1_email} onChange={handleChange('poc1_email')} error={!!errors.poc1_email} helperText={errors.poc1_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc1_landline} onChange={handleChange('poc1_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
@@ -625,7 +653,7 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc2_name} onChange={handleChange('poc2_name')} error={!!errors.poc2_name} helperText={errors.poc2_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc2_designation} onChange={handleChange('poc2_designation')} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc2_email} onChange={handleChange('poc2_email')} error={!!errors.poc2_email} helperText={errors.poc2_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc2_phone} onChange={handleChange('poc2_phone')} sx={textFieldSx} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc2_phone} onChange={handleChange('poc2_phone')} error={!!errors.poc2_phone} helperText={errors.poc2_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc2_landline} onChange={handleChange('poc2_landline')} sx={textFieldSx} /></Grid>
       </Grid>
     </>

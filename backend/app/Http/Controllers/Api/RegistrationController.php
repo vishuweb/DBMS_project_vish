@@ -157,8 +157,8 @@ class RegistrationController extends Controller
             'email_verified' => 'required',
             'recruiter_name' => 'required|string|max:255',
             'recruiter_designation' => 'required|string|max:255',
-            'recruiter_phone' => 'required|string|max:20',
-            'recruiter_alt_phone' => 'nullable|string|max:20',
+            'recruiter_phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
+            'recruiter_alt_phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'password' => [
                 'required',
                 'string',
@@ -186,19 +186,19 @@ class RegistrationController extends Controller
             'head_ta_name' => 'required|string|max:255',
             'head_ta_designation' => 'required|string|max:255',
             'head_ta_email' => 'required|email|max:255',
-            'head_ta_phone' => 'required|string|max:20',
+            'head_ta_phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
             'head_ta_landline' => 'nullable|string|max:20',
 
             'poc1_name' => 'required|string|max:255',
             'poc1_designation' => 'required|string|max:255',
             'poc1_email' => 'required|email|max:255',
-            'poc1_phone' => 'required|string|max:20',
+            'poc1_phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
             'poc1_landline' => 'nullable|string|max:20',
 
             'poc2_name' => 'nullable|string|max:255',
             'poc2_designation' => 'nullable|string|max:255',
             'poc2_email' => 'nullable|email|max:255',
-            'poc2_phone' => 'nullable|string|max:20',
+            'poc2_phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'poc2_landline' => 'nullable|string|max:20',
         ]);
 
