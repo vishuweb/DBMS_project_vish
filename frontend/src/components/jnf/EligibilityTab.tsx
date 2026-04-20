@@ -80,13 +80,16 @@ function ProgramSection({
   fieldErrors?: Record<string, string>;
 }) {
   const [open, setOpen] = useState(true);
+  const emptyEntry: BranchEntry = { selected: false, min_cgpa: '', max_backlogs: '' };
 
   const toggleBranch = (b: string) => {
-    onChange({ ...entries, [b]: { ...entries[b], selected: !entries[b].selected } });
+    const current = entries[b] ?? emptyEntry;
+    onChange({ ...entries, [b]: { ...current, selected: !current.selected } });
   };
 
   const updateField = (b: string, field: 'min_cgpa' | 'max_backlogs', value: string) => {
-    onChange({ ...entries, [b]: { ...entries[b], [field]: value } });
+    const current = entries[b] ?? emptyEntry;
+    onChange({ ...entries, [b]: { ...current, [field]: value } });
   };
 
   const selectedCount = branches.filter(b => entries[b]?.selected).length;

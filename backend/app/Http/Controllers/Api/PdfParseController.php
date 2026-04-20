@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 class PdfParseController extends Controller
 {
     /**
-     * Accept a PDF upload, run the Python PDF parser, and return
+     * Accept a PDF upload, run the Python LLM parser (Ollama), and return
      * a structured JSON payload ready to pre-fill JNF / INF forms.
      *
      * POST /api/parse-pdf
@@ -20,6 +20,10 @@ class PdfParseController extends Controller
      */
     public function parse(Request $request): JsonResponse
     {
+        // Ollama cold-start/model-load can exceed default PHP 30s.
+        @set_time_limit(180);
+        @ini_set('max_execution_time', '180');
+
         // ── 1. Validate ────────────────────────────────────────────────────
         $request->validate([
             'file'      => 'required|file|mimes:pdf|max:5120',
@@ -64,7 +68,7 @@ class PdfParseController extends Controller
         if ($output === null || $output === '') {
             Log::error('PdfParseController: Python script produced no output. CMD: '.$cmd);
             return response()->json([
-                'error' => 'PDF parser returned no output. Install Python 3 and run: pip install -r pdf_parser/requirements.txt (from the backend folder).',
+                'error' => 'PDF parser returned no output. Install Python deps and ensure Ollama is running with a Qwen model.',
             ], 500);
         }
 
@@ -80,7 +84,7 @@ class PdfParseController extends Controller
         if (! $parsedOk) {
             Log::error('PdfParseController: Non-JSON output from parser: '.substr($trimmed, 0, 2000));
             return response()->json([
-                'error'  => 'PDF parser returned unexpected output. Ensure Python 3 and pypdf are installed, and the PDF has selectable text (not a scanned image).',
+                'error'  => 'PDF parser returned unexpected output. Ensure Python deps are installed and Ollama (Qwen) is running.',
                 'detail' => substr($trimmed, 0, 500),
             ], 500);
         }
