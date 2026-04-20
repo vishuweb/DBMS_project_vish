@@ -7,7 +7,6 @@ import {
   Typography,
   Paper,
   Button,
-  Divider,
   Grid,
   CircularProgress,
   Dialog,
@@ -15,17 +14,53 @@ import {
   DialogContent,
   DialogActions,
   TextField,
+  Chip,
+  Avatar,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ReplayIcon from '@mui/icons-material/Replay';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DownloadIcon from '@mui/icons-material/Download';
+import BusinessIcon from '@mui/icons-material/Business';
+import WorkIcon from '@mui/icons-material/Work';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import SchoolIcon from '@mui/icons-material/School';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import Link from 'next/link';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
+import InfStatusChip from '@/components/dashboard/InfStatusChip';
 import api from '@/lib/api';
+import EligibilityWizardDisplay from '@/components/shared/EligibilityWizardDisplay';
+
+const formatCurrency = (val: number | null, currency: string) => {
+  if (!val) return '—';
+  return `${currency.includes('INR') ? '₹' : ''}${val.toLocaleString()} ${currency}`;
+};
+
+function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Paper elevation={0} sx={{ borderRadius: '16px', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', mb: 3 }}>
+      <Box sx={{ px: 3, py: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: '1px solid rgba(0,0,0,0.05)', bgcolor: '#fafbff' }}>
+        <Box sx={{ color: '#7d0000' }}>{icon}</Box>
+        <Typography variant="subtitle1" fontWeight={700} fontSize={15}>{title}</Typography>
+      </Box>
+      <Box sx={{ p: 3 }}>{children}</Box>
+    </Paper>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <Box sx={{ display: 'flex', gap: 2, py: 1, '&:not(:last-child)': { borderBottom: '1px solid rgba(0,0,0,0.04)' } }}>
+      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 160, fontWeight: 500, fontSize: 13 }}>{label}</Typography>
+      <Typography component="span" variant="body2" fontWeight={500} fontSize={13}>{value || '—'}</Typography>
+    </Box>
+  );
+}
 
 export default function AdminInfDetail() {
   const params = useParams();
@@ -130,7 +165,7 @@ export default function AdminInfDetail() {
             </Typography>
           </Box>
           <Box>
-            <JnfStatusChip status={inf.status} />
+            <InfStatusChip status={inf.status} />
           </Box>
         </Box>
 
@@ -196,46 +231,86 @@ export default function AdminInfDetail() {
           </Box>
         </Paper>
 
-        {/* Form Details Readonly Display */}
+        {/* Recruiter-style full details */}
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
-              <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
-                Internship Description
-              </Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                {inf.job_description || 'No description provided.'}
-              </Typography>
-              
-              <Divider sx={{ my: 3 }} />
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <SectionCard title="Internship Profile" icon={<WorkIcon />}>
+              <InfoRow label="Designation" value={inf.designation} />
+              <InfoRow label="Contact Person" value={inf.contact_name} />
+              <InfoRow label="Internship Type" value={inf.internship_type || 'Summer'} />
+              <InfoRow label="Duration" value={inf.duration_weeks ? `${inf.duration_weeks} Weeks` : '—'} />
+              <InfoRow label="Location" value={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><LocationOnIcon sx={{ fontSize: 14 }} />{inf.location_text} ({inf.location_type?.replace('_', ' ')})</Box>} />
+              <InfoRow label="Start Date" value={inf.start_date ? new Date(inf.start_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' }) : null} />
+              <InfoRow label="Interns Expected" value={`${inf.min_recruits ?? '—'} – ${inf.max_recruits ?? '—'}`} />
+              {inf.job_description && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11 }}>Internship Description</Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', lineHeight: 1.7, color: 'text.secondary' }}>{inf.job_description}</Typography>
+                </Box>
+              )}
+            </SectionCard>
 
-              <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
-                Location & Requirements
+            <SectionCard title="Stipend & PPO Details" icon={<AttachMoneyIcon />}>
+              <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
+                Currency: {inf.currency_type || 'INR (₹)'}
               </Typography>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Location Type</Typography>
-                  <Typography variant="body1">{inf.location_type}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Location Text</Typography>
-                  <Typography variant="body1">{inf.location_text}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Vacancies / Recruits</Typography>
-                  <Typography variant="body1">{inf.min_recruits} - {inf.max_recruits}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Internship Type</Typography>
-                  <Typography variant="body1">
-                    {inf.internship_type} ({inf.duration_weeks} weeks)
-                  </Typography>
-                </Grid>
-              </Grid>
-            </Paper>
+              {inf.stipend_monthly && (
+                <Box sx={{ mb: 2, p: 2, bgcolor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
+                  <Typography variant="caption" color="#166534" fontWeight={700}>Base Monthly Stipend</Typography>
+                  <Typography variant="h6" color="#15803d" fontWeight={800}>{formatCurrency(inf.stipend_monthly, inf.currency_type)}</Typography>
+                </Box>
+              )}
+              {inf.allowed_programs?.map((ap: any) => (
+                ap.stipend_detail?.monthly_stipend && (
+                  <Box key={ap.id} sx={{ mb: 1.5, p: 1.5, borderRadius: '10px', border: '1px solid #e0e7ff', bgcolor: '#fafbff' }}>
+                    <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1}>{ap.program_department_map?.display_name || `Program #${ap.id}`}</Typography>
+                    <Typography variant="body2" fontWeight={600}>{formatCurrency(ap.stipend_detail.monthly_stipend, inf.currency_type)}</Typography>
+                  </Box>
+                )
+              ))}
+            </SectionCard>
+
+            <SectionCard title="Selection Process" icon={<AssignmentTurnedInIcon />}>
+              {(inf.selection_rounds || []).map((round: any, idx: number) => (
+                <Box key={round.id} sx={{ display: 'flex', gap: 2, mb: idx < (inf.selection_rounds.length - 1) ? 2 : 0, pb: idx < (inf.selection_rounds.length - 1) ? 2 : 0, borderBottom: idx < (inf.selection_rounds.length - 1) ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
+                  <Box sx={{ width: 36, height: 36, borderRadius: '10px', background: 'linear-gradient(135deg, #7d0000, #4a0000)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
+                    {round.round_order}
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="body2" fontWeight={700} fontSize={14}>{round.round_type}</Typography>
+                    <Typography variant="caption" color="text.secondary">{round.mode} · {round.duration_minutes} min</Typography>
+                  </Box>
+                </Box>
+              ))}
+            </SectionCard>
           </Grid>
           
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <SectionCard title="Company" icon={<BusinessIcon />}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                <Avatar sx={{ bgcolor: '#7d0000', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
+                  {(inf.company?.company_name || 'C').charAt(0)}
+                </Avatar>
+                <Box>
+                  <Typography variant="body2" fontWeight={700}>{inf.company?.company_name}</Typography>
+                  <Typography variant="caption" color="text.secondary">{inf.company?.industry}</Typography>
+                </Box>
+              </Box>
+              <InfoRow label="City" value={inf.company?.city} />
+              <InfoRow label="Country" value={inf.company?.country} />
+            </SectionCard>
+
+            <SectionCard title="Eligibility Criteria" icon={<SchoolIcon />}>
+              {inf.eligibility_rule ? (
+                <>
+                  <InfoRow label="Minimum CGPA" value={inf.eligibility_rule.min_cgpa ? `${inf.eligibility_rule.min_cgpa} / 10` : null} />
+                  <InfoRow label="Max Backlogs" value={inf.eligibility_rule.max_backlogs_allowed?.toString()} />
+                  <InfoRow label="Active Backlogs" value={inf.eligibility_rule.active_backlogs_allowed ? 'Allowed' : 'Not Allowed'} />
+                  <EligibilityWizardDisplay additionalText={inf.eligibility_rule.additional_text} />
+                </>
+              ) : <Typography variant="body2" color="text.secondary">No eligibility criteria set.</Typography>}
+            </SectionCard>
+
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Prior Admin Notes

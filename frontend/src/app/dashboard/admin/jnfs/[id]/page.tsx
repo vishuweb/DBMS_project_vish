@@ -7,7 +7,6 @@ import {
   Typography,
   Paper,
   Button,
-  Divider,
   Grid,
   CircularProgress,
   Dialog,
@@ -15,21 +14,54 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
+  Chip,
+  Avatar,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ReplayIcon from '@mui/icons-material/Replay';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DownloadIcon from '@mui/icons-material/Download';
+import BusinessIcon from '@mui/icons-material/Business';
+import WorkIcon from '@mui/icons-material/Work';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import SchoolIcon from '@mui/icons-material/School';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import SecurityIcon from '@mui/icons-material/Security';
 import Link from 'next/link';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
+import EligibilityWizardDisplay from '@/components/shared/EligibilityWizardDisplay';
+
+const formatLPA = (val: number | null) => {
+  if (!val) return '—';
+  return `₹${(val / 100000).toFixed(2)} LPA`;
+};
+
+function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Paper elevation={0} sx={{ borderRadius: '16px', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', mb: 3 }}>
+      <Box sx={{ px: 3, py: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: '1px solid rgba(0,0,0,0.05)', bgcolor: '#fafbff' }}>
+        <Box sx={{ color: '#7d0000' }}>{icon}</Box>
+        <Typography variant="subtitle1" fontWeight={700} fontSize={15}>{title}</Typography>
+      </Box>
+      <Box sx={{ p: 3 }}>{children}</Box>
+    </Paper>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <Box sx={{ display: 'flex', gap: 2, py: 1, '&:not(:last-child)': { borderBottom: '1px solid rgba(0,0,0,0.04)' } }}>
+      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 160, fontWeight: 500, fontSize: 13 }}>{label}</Typography>
+      <Typography component="span" variant="body2" fontWeight={500} fontSize={13} sx={{ display: 'flex', alignItems: 'center' }}>{value || '—'}</Typography>
+    </Box>
+  );
+}
 
 export default function AdminJnfDetail() {
   const params = useParams();
@@ -200,46 +232,148 @@ export default function AdminJnfDetail() {
           </Box>
         </Paper>
 
-        {/* Form Details Readonly Display */}
+        {/* Recruiter-style full details */}
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
-              <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
-                Job Description
-              </Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                {jnf.job_description || 'No description provided.'}
-              </Typography>
-              
-              <Divider sx={{ my: 3 }} />
-
-              <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
-                Location & Requirements
-              </Typography>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Location Type</Typography>
-                  <Typography variant="body1">{jnf.location_type}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Location Text</Typography>
-                  <Typography variant="body1">{jnf.location_text}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Vacancies / Recruits</Typography>
-                  <Typography variant="body1">{jnf.min_recruits} - {jnf.max_recruits}</Typography>
-                </Grid>
-                <Grid size={{ xs: 6 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Joining Date</Typography>
-                  <Typography variant="body1">
-                    {jnf.joining_date ? new Date(jnf.joining_date).toLocaleDateString() : 'N/A'}
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <SectionCard title="Job Details" icon={<WorkIcon />}>
+              <InfoRow label="Designation" value={jnf.designation} />
+              <InfoRow label="Department / Function" value={jnf.department_function} />
+              <InfoRow label="Recruitment Cycle" value={jnf.recruitment_cycle} />
+              <InfoRow
+                label="Location"
+                value={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <LocationOnIcon sx={{ fontSize: 14 }} />
+                    {jnf.location_text} ({jnf.location_type?.replace('_', ' ')})
+                  </Box>
+                }
+              />
+              <InfoRow
+                label="Joining Date"
+                value={
+                  jnf.joining_date
+                    ? new Date(jnf.joining_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
+                    : null
+                }
+              />
+              <InfoRow label="Recruits Expected" value={`${jnf.min_recruits ?? '—'} – ${jnf.max_recruits ?? '—'}`} />
+              {jnf.job_description && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11 }}>
+                    Job Description
                   </Typography>
-                </Grid>
-              </Grid>
-            </Paper>
+                  <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', lineHeight: 1.7, color: 'text.secondary' }}>
+                    {jnf.job_description}
+                  </Typography>
+                </Box>
+              )}
+              {jnf.responsibilities && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11 }}>
+                    Responsibilities
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', lineHeight: 1.7, color: 'text.secondary' }}>
+                    {jnf.responsibilities}
+                  </Typography>
+                </Box>
+              )}
+            </SectionCard>
+
+            <SectionCard title="Salary Details" icon={<AttachMoneyIcon />}>
+              <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
+                Currency: {jnf.currency_type || 'INR'}
+              </Typography>
+              {(jnf.allowed_programs || []).length === 0 && (
+                <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
+                  No salary details have been added for this JNF.
+                </Typography>
+              )}
+              {(jnf.allowed_programs || []).map((ap: any) => (
+                <Box
+                  key={ap.id}
+                  sx={{
+                    mb: 2,
+                    p: 2,
+                    borderRadius: '12px',
+                    border: '1px solid rgba(30,64,175,0.12)',
+                    bgcolor: '#fafbff',
+                    '&:last-child': { mb: 0 },
+                  }}
+                >
+                  <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1.5}>
+                    {ap.program_department_map?.display_name || `Program #${ap.id}`}
+                  </Typography>
+                  <Grid container spacing={1.5}>
+                    {[
+                      { label: 'CTC / Annum', value: formatLPA(ap.salary_detail?.ctc_per_annum) },
+                      { label: 'Base Salary', value: formatLPA(ap.salary_detail?.base_salary_per_annum) },
+                      { label: 'Monthly Fixed', value: ap.salary_detail?.monthly_fixed_salary ? `₹${ap.salary_detail.monthly_fixed_salary.toLocaleString()}` : '—' },
+                    ].map(({ label, value }) => (
+                      <Grid size={{ xs: 6, sm: 4 }} key={label}>
+                        <Box sx={{ p: 1.5, bgcolor: '#fff', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.05)' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Typography>
+                          <Typography variant="body2" fontWeight={700} fontSize={14} mt={0.3}>{value}</Typography>
+                        </Box>
+                      </Grid>
+                    ))}
+                  </Grid>
+                </Box>
+              ))}
+            </SectionCard>
+
+            <SectionCard title="Selection Process" icon={<AssignmentTurnedInIcon />}>
+              {(jnf.selection_rounds || []).map((round: any, idx: number) => (
+                <Box key={round.id} sx={{ display: 'flex', gap: 2, mb: idx < (jnf.selection_rounds.length - 1) ? 2 : 0, pb: idx < (jnf.selection_rounds.length - 1) ? 2 : 0, borderBottom: idx < (jnf.selection_rounds.length - 1) ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
+                  <Box sx={{ width: 36, height: 36, borderRadius: '10px', background: 'linear-gradient(135deg, #7d0000, #4a0000)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
+                    {round.round_order}
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="body2" fontWeight={700} fontSize={14}>{round.round_type}</Typography>
+                    <Typography variant="caption" color="text.secondary">{round.mode} · {round.duration_minutes} min</Typography>
+                    {round.description && <Typography variant="body2" color="text.secondary" fontSize={13} mt={0.3}>{round.description}</Typography>}
+                  </Box>
+                </Box>
+              ))}
+            </SectionCard>
           </Grid>
           
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <SectionCard title="Company" icon={<BusinessIcon />}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                <Avatar sx={{ bgcolor: '#7d0000', width: 44, height: 44, fontSize: 18, fontWeight: 700 }}>
+                  {(jnf.company?.company_name || 'C').charAt(0)}
+                </Avatar>
+                <Box>
+                  <Typography variant="body2" fontWeight={700}>{jnf.company?.company_name}</Typography>
+                  <Typography variant="caption" color="text.secondary">{jnf.company?.industry}</Typography>
+                </Box>
+              </Box>
+              <InfoRow label="City" value={jnf.company?.city} />
+              <InfoRow label="Country" value={jnf.company?.country} />
+            </SectionCard>
+
+            <SectionCard title="Eligibility Criteria" icon={<SchoolIcon />}>
+              {jnf.eligibility_rule ? (
+                <>
+                  <InfoRow label="Minimum CGPA" value={jnf.eligibility_rule.min_cgpa ? `${jnf.eligibility_rule.min_cgpa} / 10` : null} />
+                  <InfoRow label="Max Backlogs" value={jnf.eligibility_rule.max_backlogs_allowed?.toString()} />
+                  <InfoRow label="Active Backlogs" value={jnf.eligibility_rule.active_backlogs_allowed ? 'Allowed' : 'Not Allowed'} />
+                  <EligibilityWizardDisplay additionalText={jnf.eligibility_rule.additional_text} />
+                </>
+              ) : <Typography variant="body2" color="text.secondary">No eligibility criteria set.</Typography>}
+            </SectionCard>
+
+            <SectionCard title="Bond Information" icon={<SecurityIcon />}>
+              {jnf.bond_required ? (
+                <>
+                  <InfoRow label="Bond Required" value="Yes" />
+                  <InfoRow label="Duration" value={jnf.bond_duration_months ? `${jnf.bond_duration_months} months` : null} />
+                </>
+              ) : (
+                <Typography variant="body2" color="text.secondary">No bond required</Typography>
+              )}
+            </SectionCard>
+
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }} elevation={0}>
               <Typography variant="h6" fontWeight={700} borderBottom="1px solid #eee" pb={1} mb={2}>
                 Prior Admin Notes
