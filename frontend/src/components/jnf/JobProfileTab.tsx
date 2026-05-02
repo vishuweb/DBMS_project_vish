@@ -205,7 +205,7 @@ export default function JobProfileTab({ formData, updateForm, onNext, onSaveDraf
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === (formData.contact_phone_code as string)) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === (formData.contact_phone_code as string)) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={(e, newValue) => updateForm({ contact_phone_code: newValue ? newValue.code : '+91' })}
               disableClearable
               sx={{ minWidth: 160 }}

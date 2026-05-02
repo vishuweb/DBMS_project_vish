@@ -349,6 +349,7 @@ function NewJnfContent() {
     onSaveDraft: handleSaveDraft,
     fieldErrors,
     jnfId,
+    onEditStep: setActiveStep,
     onClearDraft: async () => {
       try {
         const companyId = jnfCompanyId || getCompanyId();
@@ -463,7 +464,9 @@ function NewJnfContent() {
         {revertFeedback && (
           <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
             <Typography fontWeight={700} component="div" gutterBottom>
-              CDC requested changes — address the feedback below, then submit again
+              {revertFeedback.includes('Admin approved your request') 
+                ? 'Edit Request Approved — you may now edit and resubmit'
+                : 'CDC requested changes — address the feedback below, then submit again'}
             </Typography>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{revertFeedback}</Typography>
           </Alert>

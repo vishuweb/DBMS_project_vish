@@ -41,10 +41,16 @@ const STATUS_MAP: Record<string, { label: string; color: 'default' | 'primary' |
     text: '#dc2626',
   },
   reverted: {
-    label: 'Changes Requested',
+    label: 'Unlocked for Editing',
     color: 'warning',
     bg: '#fff7ed',
     text: '#c2410c',
+  },
+  change_requested: {
+    label: 'Edit Requested',
+    color: 'warning',
+    bg: '#fef3c7',
+    text: '#b45309',
   },
 };
 

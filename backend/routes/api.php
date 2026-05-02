@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\JnfDraftController;
 use App\Http\Controllers\Api\JnfWizardController;
 use App\Http\Controllers\Api\InfWizardController;
 use App\Http\Controllers\Api\FormTempDraftController;
+use App\Http\Controllers\Api\AuditLogController;
 
 // ╔════════════════════════════════════════════════════════════════════════════╗
 // ║  PUBLIC ROUTES — no authentication required                               ║
@@ -74,6 +75,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/jnfs/{jnf}/wizard/draft', [JnfWizardController::class, 'update']);
     Route::post('/jnfs/{jnf}/duplicate', [JnfWizardController::class, 'duplicate']);
     Route::post('/jnfs/{jnf}/finalize', [JnfController::class, 'finalize']);
+    Route::post('/jnfs/{jnf}/request-changes', [JnfController::class, 'requestChanges']);
     Route::get('/jnfs/{jnf}', [JnfController::class, 'show']);
     Route::put('/jnfs/{jnf}', [JnfController::class, 'update']);
     Route::delete('/jnfs/{jnf}', [JnfController::class, 'destroy']);
@@ -85,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/infs/{inf}/wizard/draft', [InfWizardController::class, 'update']);
     Route::post('/infs/{inf}/duplicate', [InfWizardController::class, 'duplicate']);
     Route::post('/infs/{inf}/finalize', [InfController::class, 'finalize']);
+    Route::post('/infs/{inf}/request-changes', [InfController::class, 'requestChanges']);
     Route::get('/infs/{inf}', [InfController::class, 'show']);
     Route::put('/infs/{inf}', [InfController::class, 'update']);
     Route::delete('/infs/{inf}', [InfController::class, 'destroy']);
@@ -121,6 +124,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/infs', [AdminController::class, 'infs']);
             Route::put('/jnfs/{jnf}/status', [AdminController::class, 'updateJnfStatus']);
             Route::put('/infs/{inf}/status', [AdminController::class, 'updateInfStatus']);
+            Route::put('/jnfs/{jnf}/change-request', [AdminController::class, 'handleJnfChangeRequest']);
+            Route::put('/infs/{inf}/change-request', [AdminController::class, 'handleInfChangeRequest']);
+
+            // Change requests summary (count + items for the dashboard dropdown)
+            Route::get('/change-requests', [AdminController::class, 'changeRequests']);
+
+            // Audit logs — listing and JSON export
+            Route::get('/audit-logs', [AuditLogController::class, 'index']);
+            Route::get('/audit-logs/export', [AuditLogController::class, 'export']);
         });
 
         // Alumni applications list (admin-only)

@@ -2,16 +2,92 @@
 
 namespace App\Services;
 
+use App\Mail\AuditChangeNotificationMail;
 use App\Models\Company;
 use App\Models\Inf;
 use App\Models\Jnf;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class FormApprovalMailService
 {
     public function __construct(
         private GlobalMailService $mail
     ) {}
+
+    // ── Audit Change Notifications ───────────────────────────────────────────
+
+    /**
+     * Send a change notification email to both the recruiter and all admins.
+     * Called after DB commit — safe to use for any status/field change event.
+     */
+    public function notifyChangeEvent(
+        string $formType,
+        Model  $form,
+        string $actionContext,
+        array  $changes,
+        ?User  $changedBy = null
+    ): void {
+        $form->loadMissing('company.user');
+        $company   = $form->company;
+        $formCode  = $formType === 'jnf'
+            ? ($form->jnf_code ?? '#' . $form->id)
+            : ($form->inf_code ?? '#' . $form->id);
+        $companyName = $company?->company_name ?? 'Unknown Company';
+        $changedByName = $changedBy?->name ?? 'System';
+        $changedByRole = $changedBy?->role ?? 'system';
+        $changedAt     = now()->format('d M Y, h:i A');
+
+        $mailable = new AuditChangeNotificationMail(
+            strtoupper($formType),
+            $formCode,
+            $companyName,
+            $actionContext,
+            $changes,
+            $changedByName,
+            $changedByRole,
+            $changedAt
+        );
+
+        // Send to recruiter (company email)
+        $recruiterEmail = $this->resolveCompanyEmail($company);
+        if ($recruiterEmail) {
+            try {
+                Mail::to($recruiterEmail)->send(clone $mailable);
+            } catch (\Throwable $e) {
+                Log::error('Audit notification to recruiter failed', [
+                    'email' => $recruiterEmail, 'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // Send to all admin users
+        $adminEmails = $this->resolveAdminEmails();
+        foreach ($adminEmails as $adminEmail) {
+            try {
+                Mail::to($adminEmail)->send(clone $mailable);
+            } catch (\Throwable $e) {
+                Log::error('Audit notification to admin failed', [
+                    'email' => $adminEmail, 'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Get all admin user email addresses.
+     */
+    private function resolveAdminEmails(): array
+    {
+        return User::where('role', 'admin')
+            ->whereNotNull('email')
+            ->pluck('email')
+            ->filter(fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL))
+            ->values()
+            ->toArray();
+    }
 
     public function notifyCompanyOfJnfApproval(Jnf $jnf): void
     {

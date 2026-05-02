@@ -352,6 +352,7 @@ function NewInfContent() {
     onBack: handleBack,
     onSaveDraft: handleSaveDraft,
     fieldErrors,
+    onEditStep: setActiveStep,
   };
 
   if (loadingInf) {
@@ -460,7 +461,9 @@ function NewInfContent() {
         {revertFeedback && (
           <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
             <Typography fontWeight={700} component="div" gutterBottom>
-              CDC requested changes — address the feedback below, then submit again
+              {revertFeedback.includes('Admin approved your request') 
+                ? 'Edit Request Approved — you may now edit and resubmit'
+                : 'CDC requested changes — address the feedback below, then submit again'}
             </Typography>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{revertFeedback}</Typography>
           </Alert>

@@ -220,7 +220,7 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack, o
   const [phdDept, setPhdDept] = useState('');
   const [maEnabled, setMaEnabled] = useState(false);
 
-  const initBranchState = (dbKey: 'btech'|'mtech'|'msc'|'mba', branches: string[]) => {
+  const initBranchState = (dbKey: 'btech' | 'mtech' | 'msc' | 'mba', branches: string[]) => {
     const defMap = defaultEntries(branches);
     // 1. Restore from existing eligibility state if navigated back
     if (formData.eligibility && (formData.eligibility as any)[dbKey]) {
@@ -335,10 +335,10 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack, o
 
       {/* Programme Sections */}
       <SectionHeader title="Eligible Programmes & Branches" subtitle="Select all applicable branches and set per-branch criteria" />
-      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech" sectionKey="btech" fieldErrors={fieldErrors} branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#7d0000" />
-      <ProgramSection title="M.Tech (GATE)" sectionKey="mtech" fieldErrors={fieldErrors} branches={MTECH_BRANCHES} entries={mtech} onChange={setMtech} color="#7c3aed" />
-      <ProgramSection title="M.Sc / M.Sc.Tech (JAM)" sectionKey="msc" fieldErrors={fieldErrors} branches={MSC_BRANCHES} entries={msc} onChange={setMsc} color="#0891b2" />
-      <ProgramSection title="MBA (CAT)" sectionKey="mba" fieldErrors={fieldErrors} branches={MBA_BRANCHES} entries={mba} onChange={setMba} color="#b45309" />
+      <ProgramSection title="B.Tech / Dual Degree / Int. M.Tech (Admitted through JEE Advanced)" sectionKey="btech" fieldErrors={fieldErrors} branches={BTECH_BRANCHES} entries={btech} onChange={setBtech} color="#7d0000" />
+      <ProgramSection title="M.Tech (Admitted through GATE)" sectionKey="mtech" fieldErrors={fieldErrors} branches={MTECH_BRANCHES} entries={mtech} onChange={setMtech} color="#7c3aed" />
+      <ProgramSection title="M.Sc / M.Sc.Tech (Admitted through JAM)" sectionKey="msc" fieldErrors={fieldErrors} branches={MSC_BRANCHES} entries={msc} onChange={setMsc} color="#0891b2" />
+      <ProgramSection title="MBA (Admitted through CAT)" sectionKey="mba" fieldErrors={fieldErrors} branches={MBA_BRANCHES} entries={mba} onChange={setMba} color="#b45309" />
 
       {/* Special Programmes */}
       <SectionHeader title="Additional Programmes" />

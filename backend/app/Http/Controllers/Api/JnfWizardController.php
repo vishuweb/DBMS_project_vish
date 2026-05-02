@@ -58,7 +58,7 @@ class JnfWizardController extends Controller
             return response()->json(['message' => 'This JNF does not belong to your company.'], 403);
         }
 
-        $editable = $isAdmin || in_array($jnf->status, ['draft', 'reverted'], true);
+        $editable = $user->isAdmin() || in_array($jnf->status, ['draft', 'reverted'], true);
         if (! $editable) {
             return response()->json(['message' => 'This JNF is not open for editing in the wizard.'], 422);
         }

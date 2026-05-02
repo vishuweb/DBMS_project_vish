@@ -32,6 +32,7 @@ interface Props {
   /** Called after successful submission to delete legacy jnf_drafts row if any */
   onClearDraft?: () => Promise<void>;
   fieldErrors?: Record<string, string>;
+  onEditStep?: (step: number) => void;
 }
 
 const DECLARATIONS = [
@@ -89,7 +90,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
   );
 }
 
-export default function DeclarationTab({ formData, updateForm, onBack, jnfId, onSaveDraft, onClearDraft }: Props) {
+export default function DeclarationTab({ formData, updateForm, onBack, jnfId, onSaveDraft, onClearDraft, onEditStep }: Props) {
   const [checks, setChecks] = useState<Record<string, boolean>>(
     Object.fromEntries(DECLARATIONS.map(d => [d.key, false]))
   );
@@ -286,7 +287,7 @@ export default function DeclarationTab({ formData, updateForm, onBack, jnfId, on
           <Divider />
           <Box sx={{ p: 2.5 }}>
             <Grid container spacing={2}>
-              {SUMMARY_SECTIONS.map(({ label, icon, color }) => (
+              {SUMMARY_SECTIONS.map(({ label, icon, color }, idx) => (
                 <Grid size={{ xs: 12, sm: 6 }} key={label}>
                   <Paper elevation={0} sx={{
                     border: `1px solid ${color}30`, borderRadius: '12px', p: 2,
@@ -303,6 +304,7 @@ export default function DeclarationTab({ formData, updateForm, onBack, jnfId, on
                       />
                     </Box>
                     <Button size="small" startIcon={<EditIcon />}
+                      onClick={() => onEditStep && onEditStep(idx)}
                       sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, color, whiteSpace: 'nowrap' }}>
                       Edit
                     </Button>

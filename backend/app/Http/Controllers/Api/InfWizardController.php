@@ -50,7 +50,7 @@ class InfWizardController extends Controller
             return response()->json(['message' => 'This INF does not belong to your company.'], 403);
         }
 
-        $editable = $isAdmin || in_array($inf->status, ['draft', 'reverted'], true);
+        $editable = $user->isAdmin() || in_array($inf->status, ['draft', 'reverted'], true);
         if (! $editable) {
             return response()->json(['message' => 'This INF is not open for editing in the wizard.'], 422);
         }

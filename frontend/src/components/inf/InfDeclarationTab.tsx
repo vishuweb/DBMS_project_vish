@@ -29,6 +29,7 @@ interface Props {
   infId?: number | null;
   onSaveDraft?: (patch?: Record<string, unknown>) => void | Promise<void>;
   fieldErrors?: Record<string, string>;
+  onEditStep?: (step: number) => void;
 }
 
 const DECLARATIONS = [
@@ -86,7 +87,7 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
   );
 }
 
-export default function InfDeclarationTab({ formData, updateForm, onBack, infId, onSaveDraft }: Props) {
+export default function InfDeclarationTab({ formData, updateForm, onBack, infId, onSaveDraft, onEditStep }: Props) {
   const [checks, setChecks] = useState<Record<string, boolean>>(
     Object.fromEntries(DECLARATIONS.map(d => [d.key, false]))
   );
@@ -301,7 +302,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack, infId,
           <Divider />
           <Box sx={{ p: 2.5 }}>
             <Grid container spacing={2}>
-              {SUMMARY_SECTIONS.map(({ label, icon, color }) => (
+              {SUMMARY_SECTIONS.map(({ label, icon, color }, idx) => (
                 <Grid size={{ xs: 12, sm: 6 }} key={label}>
                   <Paper elevation={0} sx={{
                     border: `1px solid ${color}30`, borderRadius: '12px', p: 2,
@@ -318,6 +319,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack, infId,
                       />
                     </Box>
                     <Button size="small" startIcon={<EditIcon />}
+                      onClick={() => onEditStep && onEditStep(idx)}
                       sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, color, whiteSpace: 'nowrap' }}>
                       Edit
                     </Button>

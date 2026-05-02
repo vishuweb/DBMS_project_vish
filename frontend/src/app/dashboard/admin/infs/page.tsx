@@ -162,6 +162,7 @@ export default function AdminInfsList() {
                   <MenuItem value="all">All Statuses</MenuItem>
                   <MenuItem value="draft">Draft</MenuItem>
                   <MenuItem value="submitted">Submitted</MenuItem>
+                  <MenuItem value="change_requested">Change Requested</MenuItem>
                   <MenuItem value="approved">Approved</MenuItem>
                   <MenuItem value="rejected">Rejected</MenuItem>
                   <MenuItem value="reverted">Reverted</MenuItem>

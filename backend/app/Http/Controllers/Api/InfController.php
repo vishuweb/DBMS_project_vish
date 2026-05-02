@@ -13,6 +13,8 @@ use App\Models\InfEligibilityRule;
 use App\Models\InfSelectionRound;
 use App\Models\InfStipendDetail;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,10 @@ use Illuminate\Support\Facades\Log;
 
 class InfController extends Controller
 {
+    public function __construct(
+        private AuditLogService $auditLog,
+        private FormApprovalMailService $formApprovalMail
+    ) {}
     /**
      * Next available INF-{YEAR}-{seq} code (globally unique for the year).
      */
@@ -89,6 +95,9 @@ class InfController extends Controller
 
             $this->createInfChildRecords($inf, $request);
             $this->createInitialApprovalHistory($inf);
+
+            // Audit log: record creation
+            $this->auditLog->logCreation('inf', $inf, $request->user());
 
             DB::commit();
 
@@ -177,6 +186,9 @@ class InfController extends Controller
 
         $prevStatus = $inf->status;
 
+        // Capture the original data BEFORE update for audit diff
+        $originalData = $inf->getAttributes();
+
         $validated = $request->validated();
 
         if (empty($validated['inf_code'])) {
@@ -224,12 +236,29 @@ class InfController extends Controller
                 'action_at'         => now(),
             ]);
 
+            // Audit log: record the finalize with before/after diff
+            $this->auditLog->logFinalize(
+                'inf', $inf, $originalData, $inf->getAttributes(),
+                auth()->user(), $prevStatus
+            );
+
             DB::commit();
 
             $fresh = $inf->fresh()->load(['company']);
             $mailSent = false;
             if (in_array($prevStatus, ['draft', 'reverted'], true)) {
                 $mailSent = $this->sendInfSubmittedConfirmationMail($fresh);
+            }
+
+            // Audit change notification email — after commit
+            try {
+                $diffChanges = $this->auditLog->computeDiff($originalData, $inf->getAttributes());
+                $this->formApprovalMail->notifyChangeEvent(
+                    'inf', $fresh, 'Form ' . ucfirst($remarks),
+                    $diffChanges, auth()->user()
+                );
+            } catch (\Throwable $e) {
+                Log::error('INF finalize audit email failed', ['error' => $e->getMessage()]);
             }
 
             return response()->json([
@@ -283,6 +312,78 @@ class InfController extends Controller
             return response()->json([
                 'message' => 'Failed to delete INF',
                 'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /api/infs/{inf}/request-changes
+     */
+    public function requestChanges(Request $request, Inf $inf): JsonResponse
+    {
+        $request->validate([
+            'reason' => 'required|string|max:1000',
+        ]);
+
+        $isAdmin = auth()->user() && auth()->user()->isAdmin();
+        if (!$isAdmin && (int) $inf->company_id !== (int) auth()->user()->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        if (!in_array($inf->status, ['submitted', 'pending', 'approved'], true)) {
+            return response()->json(['message' => 'Only submitted or approved INFs can request changes.'], 422);
+        }
+
+        $oldStatus = $inf->status;
+
+        DB::beginTransaction();
+        try {
+            $inf->update([
+                'status' => 'change_requested',
+                'change_request_reason' => $request->input('reason'),
+                'change_requested_at' => now(),
+            ]);
+
+            InfApprovalHistory::create([
+                'inf_id' => $inf->id,
+                'action_by_user_id' => $this->resolveActionByUserIdForInf($inf),
+                'old_status' => $oldStatus,
+                'new_status' => 'change_requested',
+                'remarks' => 'Recruiter requested changes: ' . $request->input('reason'),
+                'action_at' => now(),
+            ]);
+
+            // Audit log: record the change request
+            $this->auditLog->logChangeRequest(
+                'inf', $inf, 'change_requested',
+                auth()->user(), $request->input('reason')
+            );
+
+            DB::commit();
+
+            // Audit change notification email — after commit
+            try {
+                $this->formApprovalMail->notifyChangeEvent(
+                    'inf', $inf->fresh(['company.user']),
+                    'Change Request Submitted',
+                    [['field' => 'status', 'old' => $oldStatus, 'new' => 'change_requested']],
+                    auth()->user()
+                );
+            } catch (\Throwable $e) {
+                Log::error('INF change request email failed', ['error' => $e->getMessage()]);
+            }
+
+            return response()->json([
+                'message' => 'Change request submitted successfully.',
+                'data' => $inf->refresh(),
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('INF Change Request Failed: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Failed to submit change request',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }

@@ -16,6 +16,8 @@ import {
   TextField,
   Chip,
   Avatar,
+  Alert,
+  AlertTitle,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
@@ -73,7 +75,7 @@ export default function AdminInfDetail() {
 
   // Dialog State
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [actionType, setActionType] = useState<'approved' | 'rejected' | 'reverted' | ''>('');
+  const [actionType, setActionType] = useState<'approved' | 'rejected' | 'reverted' | 'approve_change' | 'deny_change' | ''>('');
   const [adminNotes, setAdminNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -92,7 +94,7 @@ export default function AdminInfDetail() {
     fetchInf();
   }, [id]);
 
-  const handleOpenDialog = (type: 'approved' | 'rejected' | 'reverted') => {
+  const handleOpenDialog = (type: 'approved' | 'rejected' | 'reverted' | 'approve_change' | 'deny_change') => {
     setActionType(type);
     setAdminNotes(inf?.admin_notes || '');
     setRejectionReason(inf?.rejection_reason || '');
@@ -107,12 +109,21 @@ export default function AdminInfDetail() {
   const handleSubmitAction = async () => {
     setUpdating(true);
     try {
-      const res = await api.put(`/admin/infs/${id}/status`, {
-        status: actionType,
-        admin_notes: adminNotes,
-        rejection_reason: actionType === 'rejected' || actionType === 'reverted' ? rejectionReason : null,
-      });
-      setInf(res.data.data);
+      if (actionType === 'approve_change' || actionType === 'deny_change') {
+        const payloadAction = actionType === 'approve_change' ? 'approved' : 'denied';
+        const res = await api.put(`/admin/infs/${id}/change-request`, {
+          action: payloadAction,
+          admin_notes: adminNotes,
+        });
+        setInf(res.data.data);
+      } else {
+        const res = await api.put(`/admin/infs/${id}/status`, {
+          status: actionType,
+          admin_notes: adminNotes,
+          rejection_reason: actionType === 'rejected' || actionType === 'reverted' ? rejectionReason : null,
+        });
+        setInf(res.data.data);
+      }
       handleCloseDialog();
     } catch (err) {
       console.error('Failed to update status', err);
@@ -172,6 +183,27 @@ export default function AdminInfDetail() {
         </Box>
 
         {/* Global Action Bar */}
+        {inf.status === 'change_requested' && (
+          <Alert severity="warning" sx={{ mb: 3, borderRadius: '12px' }}>
+            <AlertTitle sx={{ fontWeight: 700 }}>Edit Requested by Recruiter</AlertTitle>
+            <Typography variant="body2" mb={2}>
+              The recruiter is asking for permission to edit this INF.
+            </Typography>
+            <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(255,255,255,0.6)', mb: 2 }}>
+              <Typography variant="caption" fontWeight={700} color="text.secondary" textTransform="uppercase">Reason provided:</Typography>
+              <Typography variant="body2" mt={0.5}>{inf.change_request_reason || 'No reason provided.'}</Typography>
+            </Paper>
+            <Box sx={{ display: 'flex', gap: 2 }}>
+              <Button variant="contained" color="success" size="small" onClick={() => handleOpenDialog('approve_change')} disableElevation>
+                Approve Request (Unlock Form)
+              </Button>
+              <Button variant="contained" color="error" size="small" onClick={() => handleOpenDialog('deny_change')} disableElevation>
+                Deny Request
+              </Button>
+            </Box>
+          </Alert>
+        )}
+
         <Paper
           elevation={0}
           sx={{
@@ -186,31 +218,35 @@ export default function AdminInfDetail() {
             Administrative Actions
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button
-              variant="contained"
-              startIcon={<CheckCircleIcon />}
-              onClick={() => handleOpenDialog('approved')}
-              sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, px: 3 }}
-            >
-              Approve Form
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<ReplayIcon />}
-              onClick={() => handleOpenDialog('reverted')}
-              sx={{ bgcolor: '#7d0000', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
-            >
-              Request Changes
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<CancelIcon />}
-              onClick={() => handleOpenDialog('rejected')}
-              sx={{ bgcolor: '#dc2626', '&:hover': { bgcolor: '#b91c1c' }, px: 3 }}
-            >
-              Reject Form
-            </Button>
-            <Box sx={{ ml: 'auto' }}>
+            {inf.status !== 'change_requested' && (
+              <>
+                <Button
+                  variant="contained"
+                  startIcon={<CheckCircleIcon />}
+                  onClick={() => handleOpenDialog('approved')}
+                  sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, px: 3 }}
+                >
+                  Approve Form
+                </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<ReplayIcon />}
+                  onClick={() => handleOpenDialog('reverted')}
+                  sx={{ bgcolor: '#7d0000', '&:hover': { bgcolor: '#1e3a8a' }, px: 3 }}
+                >
+                  Request Changes
+                </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<CancelIcon />}
+                  onClick={() => handleOpenDialog('rejected')}
+                  sx={{ bgcolor: '#dc2626', '&:hover': { bgcolor: '#b91c1c' }, px: 3 }}
+                >
+                  Reject Form
+                </Button>
+              </>
+            )}
+            <Box sx={{ ml: 'auto', display: 'flex', gap: 1.5 }}>
               <Button
                 variant="outlined"
                 startIcon={<DownloadIcon />}
@@ -237,6 +273,33 @@ export default function AdminInfDetail() {
                 }}
               >
                 Download PDF
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={async () => {
+                  try {
+                    const res = await api.get(`/admin/audit-logs/export?type=inf&id=${id}`, { responseType: 'blob' });
+                    const blob = new Blob([res.data], { type: 'application/json' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `Audit_INF_${inf.inf_code || id}.json`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                  } catch {
+                    alert('Failed to download audit log. Please try again.');
+                  }
+                }}
+                sx={{
+                  borderColor: '#1e40af',
+                  color: '#1e40af',
+                  fontWeight: 700,
+                  borderRadius: '12px',
+                  px: 3,
+                  '&:hover': { borderColor: '#1e3a8a', bgcolor: '#eff6ff', color: '#1e3a8a' },
+                }}
+              >
+                Audit Log (JSON)
               </Button>
             </Box>
           </Box>
@@ -397,6 +460,8 @@ export default function AdminInfDetail() {
           {actionType === 'approved' && 'Approve INF'}
           {actionType === 'rejected' && 'Reject INF'}
           {actionType === 'reverted' && 'Request Changes (Revert)'}
+          {actionType === 'approve_change' && 'Approve Recruiter Edit Request'}
+          {actionType === 'deny_change' && 'Deny Recruiter Edit Request'}
         </DialogTitle>
         <DialogContent dividers>
           <Typography variant="body2" sx={{ mb: 3 }}>
@@ -408,6 +473,12 @@ export default function AdminInfDetail() {
             )}
             {actionType === 'reverted' && (
               <>You are about to <strong>request changes</strong> on this INF from <strong>{inf.company?.company_name || 'the company'}</strong>. The feedback below will be emailed to the company so they can revise and resubmit.</>
+            )}
+            {actionType === 'approve_change' && (
+              <>You are approving the recruiter&apos;s request to edit this form. The form will be unlocked for editing by the recruiter.</>
+            )}
+            {actionType === 'deny_change' && (
+              <>You are denying the recruiter&apos;s request to edit this form. The form will remain in its previous status and locked.</>
             )}
           </Typography>
 

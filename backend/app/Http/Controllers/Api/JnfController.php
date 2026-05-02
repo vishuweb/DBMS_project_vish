@@ -15,6 +15,8 @@ use App\Models\JnfSalaryDetail;
 use App\Models\SelectionRound;
 use App\Models\ApprovalHistory;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,10 @@ use Illuminate\Support\Facades\Schema;
 
 class JnfController extends Controller
 {
+    public function __construct(
+        private AuditLogService $auditLog,
+        private FormApprovalMailService $formApprovalMail
+    ) {}
     /**
      * Next available JNF-{YEAR}-{seq} code. Uses max existing seq for the year, then increments until unique.
      * Pass $ignoreJnfId when updating a row that may already hold a placeholder code.
@@ -92,6 +98,9 @@ class JnfController extends Controller
 
             $this->createJnfChildRecords($jnf, $request);
             $this->createInitialApprovalHistory($jnf);
+
+            // Audit log: record creation
+            $this->auditLog->logCreation('jnf', $jnf, $request->user());
 
             DB::commit();
 
@@ -183,6 +192,9 @@ class JnfController extends Controller
 
         $prevStatus = $jnf->status;
 
+        // Capture the original data BEFORE update for audit diff
+        $originalData = $jnf->getAttributes();
+
         $validated = $request->validated();
 
         if (empty($validated['jnf_code'])) {
@@ -230,12 +242,29 @@ class JnfController extends Controller
                 'action_at'         => now(),
             ]);
 
+            // Audit log: record the finalize with before/after diff
+            $auditChanges = $this->auditLog->logFinalize(
+                'jnf', $jnf, $originalData, $jnf->getAttributes(),
+                auth()->user(), $prevStatus
+            );
+
             DB::commit();
 
             $fresh = $jnf->fresh()->load(['company']);
             $mailSent = false;
             if (in_array($prevStatus, ['draft', 'reverted'], true)) {
                 $mailSent = $this->sendJnfSubmittedConfirmationMail($fresh);
+            }
+
+            // Audit change notification email — after commit
+            try {
+                $diffChanges = $this->auditLog->computeDiff($originalData, $jnf->getAttributes());
+                $this->formApprovalMail->notifyChangeEvent(
+                    'jnf', $fresh, 'Form ' . ucfirst($remarks),
+                    $diffChanges, auth()->user()
+                );
+            } catch (\Throwable $e) {
+                Log::error('JNF finalize audit email failed', ['error' => $e->getMessage()]);
             }
 
             return response()->json([
@@ -293,6 +322,78 @@ class JnfController extends Controller
             return response()->json([
                 'message' => 'Failed to delete JNF',
                 'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /api/jnfs/{jnf}/request-changes
+     */
+    public function requestChanges(Request $request, Jnf $jnf): JsonResponse
+    {
+        $request->validate([
+            'reason' => 'required|string|max:1000',
+        ]);
+
+        $isAdmin = auth()->user() && auth()->user()->isAdmin();
+        if (!$isAdmin && (int) $jnf->company_id !== (int) auth()->user()->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        if (!in_array($jnf->status, ['submitted', 'pending', 'approved'], true)) {
+            return response()->json(['message' => 'Only submitted or approved JNFs can request changes.'], 422);
+        }
+
+        $oldStatus = $jnf->status;
+
+        DB::beginTransaction();
+        try {
+            $jnf->update([
+                'status' => 'change_requested',
+                'change_request_reason' => $request->input('reason'),
+                'change_requested_at' => now(),
+            ]);
+
+            ApprovalHistory::create([
+                'jnf_id' => $jnf->id,
+                'action_by_user_id' => $this->resolveActionByUserIdForJnf($jnf),
+                'old_status' => $oldStatus,
+                'new_status' => 'change_requested',
+                'remarks' => 'Recruiter requested changes: ' . $request->input('reason'),
+                'action_at' => now(),
+            ]);
+
+            // Audit log: record the change request
+            $this->auditLog->logChangeRequest(
+                'jnf', $jnf, 'change_requested',
+                auth()->user(), $request->input('reason')
+            );
+
+            DB::commit();
+
+            // Audit change notification email — after commit
+            try {
+                $this->formApprovalMail->notifyChangeEvent(
+                    'jnf', $jnf->fresh(['company.user']),
+                    'Change Request Submitted',
+                    [['field' => 'status', 'old' => $oldStatus, 'new' => 'change_requested']],
+                    auth()->user()
+                );
+            } catch (\Throwable $e) {
+                Log::error('JNF change request email failed', ['error' => $e->getMessage()]);
+            }
+
+            return response()->json([
+                'message' => 'Change request submitted successfully.',
+                'data' => $jnf->refresh(),
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('JNF Change Request Failed: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Failed to submit change request',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }

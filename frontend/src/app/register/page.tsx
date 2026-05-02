@@ -582,7 +582,7 @@ export default function RegisterPage() {
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === form.recruiter_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === form.recruiter_phone_code) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={handlePhoneCodeChange('recruiter_phone_code')}
               disableClearable
               sx={{ minWidth: 100 }}
@@ -610,7 +610,7 @@ export default function RegisterPage() {
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === form.recruiter_alt_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === form.recruiter_alt_phone_code) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={handlePhoneCodeChange('recruiter_alt_phone_code')}
               disableClearable
               sx={{ minWidth: 100 }}
@@ -737,7 +737,7 @@ export default function RegisterPage() {
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === form.head_ta_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === form.head_ta_phone_code) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={handlePhoneCodeChange('head_ta_phone_code')}
               disableClearable
               sx={{ minWidth: 160 }}
@@ -775,7 +775,7 @@ export default function RegisterPage() {
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === form.poc1_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === form.poc1_phone_code) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={handlePhoneCodeChange('poc1_phone_code')}
               disableClearable
               sx={{ minWidth: 160 }}
@@ -813,7 +813,7 @@ export default function RegisterPage() {
                 );
               }}
               slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-              value={COUNTRIES.find(c => c.code === form.poc2_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              value={COUNTRIES.find(c => c.code === form.poc2_phone_code) || COUNTRIES.find(c => c.code === '+91') || undefined}
               onChange={handlePhoneCodeChange('poc2_phone_code')}
               disableClearable
               sx={{ minWidth: 160 }}

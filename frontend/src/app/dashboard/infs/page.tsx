@@ -17,6 +17,7 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import LockOpenIcon from '@mui/icons-material/LockOpen';
 import DownloadIcon from '@mui/icons-material/Download';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -59,6 +60,9 @@ export default function InfsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Inf | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+  const [requestChangeTarget, setRequestChangeTarget] = useState<Inf | null>(null);
+  const [requestChangeReason, setRequestChangeReason] = useState('');
+  const [requestingChange, setRequestingChange] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -123,6 +127,25 @@ export default function InfsPage() {
       window.alert(msg);
     } finally {
       setDuplicatingId(null);
+    }
+  };
+
+  const submitChangeRequest = async () => {
+    if (!requestChangeTarget || !requestChangeReason.trim()) return;
+    setRequestingChange(true);
+    try {
+      const res = await api.post(`/infs/${requestChangeTarget.id}/request-changes`, {
+        reason: requestChangeReason
+      });
+      setInfs((prev) => prev.map((i) => (i.id === requestChangeTarget.id ? res.data.data : i)));
+      setRequestChangeTarget(null);
+      setRequestChangeReason('');
+    } catch (e: unknown) {
+      const ax = e as { response?: { data?: { message?: string; error?: string } } };
+      const msg = ax.response?.data?.error || ax.response?.data?.message || 'Could not submit change request.';
+      window.alert(msg);
+    } finally {
+      setRequestingChange(false);
     }
   };
 
@@ -374,6 +397,17 @@ export default function InfsPage() {
                                 </IconButton>
                               </Tooltip>
                             )}
+                            {(inf.status === 'submitted' || inf.status === 'pending' || inf.status === 'approved') && !canOpenRecruiterWizard(inf.status, inf.recruiter_self_edit_consumed) && (
+                              <Tooltip title="Request to Edit">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => setRequestChangeTarget(inf)}
+                                  sx={{ bgcolor: '#fff7ed', color: '#ea580c', '&:hover': { bgcolor: '#ffedd5' }, borderRadius: '8px' }}
+                                >
+                                  <LockOpenIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                             {inf.status !== 'draft' && (
                               <Tooltip title="Duplicate as Draft">
                                 <span>
@@ -427,6 +461,38 @@ export default function InfsPage() {
             </Button>
             <Button onClick={confirmDeleteInf} disabled={deleting} color="error" variant="contained">
               {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        <Dialog open={!!requestChangeTarget} onClose={() => !requestingChange && setRequestChangeTarget(null)} maxWidth="sm" fullWidth>
+          <DialogTitle fontWeight={700}>Request INF Edit</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary" mb={2}>
+              This form has been submitted and is locked. Please provide a reason for needing to edit it. The CDC administrators will review your request.
+            </Typography>
+            <TextField
+              fullWidth
+              multiline
+              rows={4}
+              placeholder="Why do you need to edit this form?"
+              value={requestChangeReason}
+              onChange={(e) => setRequestChangeReason(e.target.value)}
+              disabled={requestingChange}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setRequestChangeTarget(null)} disabled={requestingChange} color="inherit">
+              Cancel
+            </Button>
+            <Button 
+              onClick={submitChangeRequest} 
+              disabled={requestingChange || !requestChangeReason.trim()} 
+              color="primary" 
+              variant="contained"
+            >
+              {requestingChange ? 'Submitting…' : 'Submit Request'}
             </Button>
           </DialogActions>
         </Dialog>

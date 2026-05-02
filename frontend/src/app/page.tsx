@@ -36,6 +36,7 @@ import { Visibility, VisibilityOff } from '@mui/icons-material';
 import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 // Removed hardcoded constants in favor of standard MUI theme variables
 
@@ -44,6 +45,7 @@ export default function HomePage() {
   const [view, setView] = useState<'landing' | 'portal-select' | 'recruiter-login' | 'admin-login'>('landing');
   const recruiterImages = Array.from({ length: 16 }, (_, i) => `/companyLogos/i${i + 1}.jpeg`);
   const router = useRouter();
+  const { login } = useAuth();
 
   // ── Admin Login State ─────────────────────────────────────────────────────
   const [adminEmail, setAdminEmail] = useState('');
@@ -60,21 +62,14 @@ export default function HomePage() {
     }
     setAdminLoading(true);
     try {
-      const res = await api.post('/auth/login', {
-        email: adminEmail,
-        password: adminPassword,
-        portal: 'admin',
-      });
-      const user = res.data.user;
+      const user = await login(adminEmail, adminPassword, 'admin');
+      
       if (!user || user.role !== 'admin') {
         setAdminError('Access denied. This portal is for administrators only.');
         setAdminLoading(false);
         return;
       }
-      const token = res.data.token as string | undefined;
-      localStorage.setItem('user', JSON.stringify({ ...user, ...(token ? { token } : {}) }));
-      // Set the auth-indicator cookie so Edge middleware won't redirect to /login
-      document.cookie = `auth_indicator=1; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax`;
+      
       router.push('/dashboard/admin');
     } catch (err: any) {
       if (!err.response) {
