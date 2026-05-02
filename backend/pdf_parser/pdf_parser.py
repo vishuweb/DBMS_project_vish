@@ -16,19 +16,23 @@ import re
 import sys
 from typing import Any
 
+# Force UTF-8 output on Windows to prevent UnicodeEncodeError when printing parsed JSON
+if sys.stdout.encoding.lower() != 'utf-8':
+    sys.stdout.reconfigure(encoding='utf-8')
+
 try:
     import fitz  # PyMuPDF
-except ImportError:
+except Exception as e:
     print(json.dumps({
-        "error": "Python package 'pymupdf' is not installed. From backend run: pip install -r pdf_parser/requirements.txt"
+        "error": f"Failed to import PyMuPDF. Ensure it's installed and DLLs are present. Details: {e}"
     }))
     sys.exit(1)
 
 try:
     import requests
-except ImportError:
+except Exception as e:
     print(json.dumps({
-        "error": "Python package 'requests' is not installed. From backend run: pip install -r pdf_parser/requirements.txt"
+        "error": f"Failed to import requests. Details: {e}"
     }))
     sys.exit(1)
 

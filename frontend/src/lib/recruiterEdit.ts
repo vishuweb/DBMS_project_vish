@@ -9,8 +9,5 @@ export function canOpenRecruiterWizard(
 ): boolean {
   const st = String(status ?? '');
   if (st === 'draft' || st === 'reverted') return true;
-  if (st === 'submitted' || st === 'pending') {
-    return recruiterSelfEditConsumed !== true;
-  }
   return false;
 }

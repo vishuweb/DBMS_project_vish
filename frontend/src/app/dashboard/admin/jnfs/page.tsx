@@ -31,6 +31,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import GroupsIcon from '@mui/icons-material/Groups';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import EditIcon from '@mui/icons-material/Edit';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
@@ -316,13 +317,36 @@ export default function AdminJnfsList() {
                                 <VisibilityIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
+                            <Tooltip title="Edit JNF">
+                              <IconButton
+                                component={Link}
+                                href={`/dashboard/jnfs/new?id=${jnf.id}`}
+                                size="small"
+                                sx={{
+                                  bgcolor: '#fffbeb',
+                                  color: '#b45309',
+                                  '&:hover': { bgcolor: '#fef3c7' },
+                                  borderRadius: '8px',
+                                }}
+                              >
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                             {jnf.status !== 'draft' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
-                                  onClick={() => {
-                                      const u = JSON.parse(localStorage.getItem('user') || '{}');
-                                      let url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${jnf.id}?role=${u.role}`;
-                                      window.open(url, '_blank');
+                                  onClick={async () => {
+                                      try {
+                                        const res = await api.get(`/pdf/jnf/${jnf.id}`, { responseType: 'blob' });
+                                        const blob = new Blob([res.data], { type: 'application/pdf' });
+                                        const link = document.createElement('a');
+                                        link.href = URL.createObjectURL(blob);
+                                        link.download = `JNF_${jnf.jnf_code || jnf.id}.pdf`;
+                                        link.click();
+                                        URL.revokeObjectURL(link.href);
+                                      } catch {
+                                        alert('Failed to download PDF. Please try again.');
+                                      }
                                   }}
                                   size="small"
                                   sx={{ bgcolor: '#ecfdf5', color: '#059669', '&:hover': { bgcolor: '#d1fae5' }, borderRadius: '8px' }}

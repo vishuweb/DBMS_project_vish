@@ -17,6 +17,11 @@ class InfWizardController extends Controller
             'form_data'    => 'nullable|array',
         ]);
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $form = $validated['form_data'] ?? [];
         $attrs = $this->mapWizardToAttributes($form);
         $attrs['company_id'] = $validated['company_id'];
@@ -40,12 +45,12 @@ class InfWizardController extends Controller
             'form_data'    => 'nullable|array',
         ]);
 
-        if ((int) $inf->company_id !== (int) $validated['company_id']) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'This INF does not belong to your company.'], 403);
         }
 
-        $editable = in_array($inf->status, ['draft', 'reverted'], true)
-            || ($inf->status === 'submitted' && ! $inf->recruiter_self_edit_consumed);
+        $editable = $isAdmin || in_array($inf->status, ['draft', 'reverted'], true);
         if (! $editable) {
             return response()->json(['message' => 'This INF is not open for editing in the wizard.'], 422);
         }
@@ -76,7 +81,8 @@ class InfWizardController extends Controller
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        if ((int) $inf->company_id !== (int) $validated['company_id']) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'This INF does not belong to your company.'], 403);
         }
 

@@ -45,6 +45,14 @@ export default function ForgotPasswordPage() {
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
 
+  const isStrongPassword = (password: string) => {
+    const hasMinLength = password.length >= 8;
+    const hasLetter = /[A-Za-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+
+    return hasMinLength && hasLetter && hasDigit;
+  };
+
   const handleChange =
     (field: keyof FormState) =>
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,7 +154,12 @@ export default function ForgotPasswordPage() {
 
     const newErrors: Record<string, string> = {};
 
-    if (!form.password.trim()) newErrors.password = 'Password is required';
+    if (!form.password.trim()) {
+      newErrors.password = 'Password is required';
+    } else if (!isStrongPassword(form.password)) {
+      newErrors.password = 'Password must be at least 8 characters long and contain both letters and digits';
+    }
+
     if (!form.password_confirmation.trim()) {
       newErrors.password_confirmation = 'Confirm password is required';
     }
@@ -479,8 +492,11 @@ export default function ForgotPasswordPage() {
                   onChange={handleChange('password')}
                   error={!!errors.password}
                   helperText={errors.password}
-                  sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  sx={{ mb: 0.5, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                 />
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3, ml: 1 }}>
+                  * Must be at least 8 characters and include both letters and digits
+                </Typography>
 
                 <Typography variant="body2" fontWeight={600} gutterBottom>
                   Confirm Password

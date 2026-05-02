@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Alert, 
   Box, 
@@ -23,8 +23,7 @@ import NextLink from 'next/link';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-// Replace this API import with your actual implementation
-import api from '@/lib/api'; 
+import { useAuth } from '@/lib/auth';
 
 type LoginFormState = {
   email: string;
@@ -38,6 +37,7 @@ const initialForm: LoginFormState = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user, loading: authLoading, login } = useAuth();
 
   const [form, setForm] = useState<LoginFormState>(initialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,6 +45,13 @@ export default function LoginPage() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace(user.role === 'admin' ? '/dashboard/admin' : '/dashboard');
+    }
+  }, [authLoading, user, router]);
 
   const handleChange =
     (field: keyof LoginFormState) =>
@@ -86,24 +93,22 @@ export default function LoginPage() {
     try {
       setLoading(true);
 
-      const response = await api.post('/auth/login', {
-        email: form.email,
-        password: form.password,
-        portal: 'recruiter',
-      });
-
-      setSuccess(response.data.message || 'Login successful');
-
-      if (response.data.user) {
-        const token = response.data.token as string | undefined;
-        const userPayload = {
-          ...response.data.user,
-          ...(token ? { token } : {}),
-        };
-        localStorage.setItem('user', JSON.stringify(userPayload));
+      // Try recruiter portal first; if the backend says this is an admin account, retry as admin
+      let response: Awaited<ReturnType<typeof login>>;
+      try {
+        response = await login(form.email, form.password, 'recruiter');
+      } catch (portalErr: any) {
+        if (portalErr.response?.status === 403) {
+          // Admin account — retry with admin portal
+          response = await login(form.email, form.password, 'admin');
+        } else {
+          throw portalErr;
+        }
       }
 
-      router.push('/dashboard');
+      setSuccess('Login successful');
+
+      router.push(response.role === 'admin' ? '/dashboard/admin' : '/dashboard');
     } catch (error: any) {
       const data = error.response?.data;
       const pickMessage = (): string => {

@@ -6,6 +6,8 @@ const api = axios.create({
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
+  // Enable sending cookies for Sanctum SPA authentication
+  withCredentials: true,
 });
 
 // Automatically attach auth token from localStorage (if present)
@@ -26,8 +28,11 @@ api.interceptors.response.use(
     if (error?.response?.status === 401) {
       const url = String(error.config?.url ?? '');
       const isLoginAttempt = url.includes('/auth/login');
-      if (!isLoginAttempt) {
+      const isAuthCheck = url.includes('/auth/user');
+      if (!isLoginAttempt && !isAuthCheck) {
         localStorage.removeItem('user');
+        // Clear the auth indicator cookie
+        document.cookie = 'auth_indicator=; path=/; max-age=0; SameSite=Lax';
         window.location.href = '/login';
       }
     }

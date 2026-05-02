@@ -11,7 +11,17 @@ class CompanyController extends Controller
 {
     public function store(StoreCompanyRequest $request): JsonResponse
     {
-        $company = Company::create($request->validated());
+        $user = $request->user();
+        $validated = $request->validated();
+
+        if (!$user->isAdmin()) {
+            if ($user->company) {
+                return response()->json(['message' => 'You already have a company.'], 403);
+            }
+            $validated['user_id'] = $user->id;
+        }
+
+        $company = Company::create($validated);
 
         return response()->json([
             'message' => 'Company created successfully',

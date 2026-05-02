@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box, Typography, Paper, Button, Stepper, Step, StepLabel, StepConnector,
-  stepConnectorClasses, Chip, Alert, LinearProgress,
+  stepConnectorClasses, Chip, Alert, LinearProgress, Snackbar,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import Link from 'next/link';
@@ -110,7 +110,7 @@ function SaveIndicator({ status, lastSaved }: { status: SaveStatus; lastSaved: s
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
         <ErrorOutlineIcon sx={{ fontSize: 15, color: '#dc2626' }} />
-        <Typography fontSize={12} color="#dc2626" fontWeight={600}>Could not save — check connection</Typography>
+        <Typography fontSize={12} color="#dc2626" fontWeight={600}>Save failed — see below</Typography>
       </Box>
     );
   }
@@ -137,12 +137,13 @@ function NewInfContent() {
   const idFromUrl = searchParams.get('id');
 
   useEffect(() => {
-    if (isStoredAdmin()) router.replace('/dashboard/admin');
+    // Admin uses this page to edit INFs
   }, [router]);
 
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [infId, setInfId] = useState<number | null>(null);
+  const [infCompanyId, setInfCompanyId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState('');
   const [loadingInf, setLoadingInf] = useState(!!idFromUrl);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -153,6 +154,8 @@ function NewInfContent() {
   const [revertFeedback, setRevertFeedback] = useState<string | null>(null);
   const [isSubmittedOneRevision, setIsSubmittedOneRevision] = useState(false);
   const [tempDraftLoaded, setTempDraftLoaded] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error'>('success');
   const progressPct = Math.round((activeStep / (STEPS.length - 1)) * 100);
 
   const updateForm = useCallback((data: Record<string, unknown>) => {
@@ -193,18 +196,20 @@ function NewInfContent() {
         const res = await api.get(`/infs/${idFromUrl}`);
         const inf = res.data as Record<string, unknown>;
         if (cancelled) return;
+        const isAdmin = isStoredAdmin();
         const st = String(inf.status ?? '');
         const consumed = inf.recruiter_self_edit_consumed === true;
-        if (!canOpenRecruiterWizard(st, consumed)) {
+        if (!isAdmin && !canOpenRecruiterWizard(st, consumed)) {
           router.replace(`/dashboard/infs/${idFromUrl}`);
           return;
         }
         const cid = getCompanyId();
-        if (cid && inf.company_id != null && Number(cid) !== Number(inf.company_id)) {
+        if (!isAdmin && cid && inf.company_id != null && Number(cid) !== Number(inf.company_id)) {
           if (!cancelled) setLoadError('This INF does not belong to your company.');
           return;
         }
         setInfId(inf.id as number);
+        setInfCompanyId(inf.company_id as number);
         const w = inf.wizard_form_data as Record<string, unknown> | null | undefined;
         const hasSnapshot = w && typeof w === 'object' && Object.keys(w).length > 0;
         setFormData(hasSnapshot ? { ...w! } : infApiToWizardForm(inf));
@@ -222,7 +227,7 @@ function NewInfContent() {
   }, [idFromUrl, router]);
 
   const saveTempDraft = useCallback(async (data: Record<string, unknown>, step: number) => {
-    const companyId = getCompanyId();
+    const companyId = infCompanyId || getCompanyId();
     if (!companyId) return;
     try {
       await api.post('/wizard-temp-draft', {
@@ -238,9 +243,11 @@ function NewInfContent() {
 
   const persistDraft = useCallback(
     async (data: Record<string, unknown>, step: number, currentInfId: number | null) => {
-      const companyId = getCompanyId();
+      const companyId = infCompanyId || getCompanyId();
       if (!companyId) {
         setSaveStatus('error');
+        setSnackbarSeverity('error');
+        setSnackbarMessage('Could not save — company ID missing. Please log out and log back in.');
         return;
       }
       setSaveStatus('saving');
@@ -266,8 +273,29 @@ function NewInfContent() {
         await saveTempDraft(data, step);
         setSaveStatus('saved');
         setLastSaved(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
-      } catch {
+        setSnackbarSeverity('success');
+        setSnackbarMessage('Draft saved successfully!');
+      } catch (err: unknown) {
         setSaveStatus('error');
+        const axiosErr = err as { response?: { status?: number; data?: { message?: string; errors?: Record<string, string[]> } }; code?: string; message?: string };
+        const status = axiosErr?.response?.status;
+        const msg = axiosErr?.response?.data?.message;
+        const validationErrs = axiosErr?.response?.data?.errors;
+        const code = axiosErr?.code;
+        const errMessage = axiosErr?.message;
+        let errorMsg = 'Could not save draft';
+        if (!status && code) errorMsg = `Network error (${code}) — is the backend running on port 8000?`;
+        else if (!status) errorMsg = `Request failed: ${errMessage || 'unknown error'}`;
+        else if (status === 401) errorMsg = 'Session expired — please log in again';
+        else if (status === 403) errorMsg = msg ?? 'Access denied';
+        else if (status === 419) errorMsg = 'CSRF token expired — please reload the page';
+        else if (status === 422 && validationErrs) errorMsg = 'Validation error: ' + Object.values(validationErrs).flat().join('; ');
+        else if (status === 422 && msg) errorMsg = msg;
+        else if (status === 500) errorMsg = 'Server error (500) — check backend logs';
+        else if (msg) errorMsg = msg;
+        setSnackbarSeverity('error');
+        setSnackbarMessage(errorMsg);
+        console.error('[INF Draft Save Error]', { status, code, errMessage, msg, err });
       }
     },
     [router, saveTempDraft]
@@ -514,6 +542,20 @@ function NewInfContent() {
         </Paper>
 
       </Box>
+      <Snackbar
+        open={!!snackbarMessage}
+        autoHideDuration={5000}
+        onClose={() => setSnackbarMessage('')}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSnackbarMessage('')}
+          severity={snackbarSeverity}
+          sx={{ width: '100%', borderRadius: 2 }}
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </DashboardLayout>
   );
 }

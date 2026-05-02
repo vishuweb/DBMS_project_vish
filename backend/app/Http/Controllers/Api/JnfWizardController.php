@@ -21,6 +21,11 @@ class JnfWizardController extends Controller
             'form_data'    => 'nullable|array',
         ]);
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $form = $validated['form_data'] ?? [];
         $attrs = $this->mapWizardToAttributes($form);
         $attrs['company_id'] = $validated['company_id'];
@@ -48,12 +53,12 @@ class JnfWizardController extends Controller
             'form_data'    => 'nullable|array',
         ]);
 
-        if ((int) $jnf->company_id !== (int) $validated['company_id']) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'This JNF does not belong to your company.'], 403);
         }
 
-        $editable = in_array($jnf->status, ['draft', 'reverted'], true)
-            || ($jnf->status === 'submitted' && ! $jnf->recruiter_self_edit_consumed);
+        $editable = $isAdmin || in_array($jnf->status, ['draft', 'reverted'], true);
         if (! $editable) {
             return response()->json(['message' => 'This JNF is not open for editing in the wizard.'], 422);
         }
@@ -84,7 +89,8 @@ class JnfWizardController extends Controller
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        if ((int) $jnf->company_id !== (int) $validated['company_id']) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'This JNF does not belong to your company.'], 403);
         }
 

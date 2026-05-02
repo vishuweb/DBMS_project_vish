@@ -1,0 +1,1 @@
+<?php $cmd = '"C:\Shivansh\Projects\CDC-Portal-2\DBMS_project_vish\venv\Scripts\python.exe" "C:\Shivansh\Projects\CDC-Portal-2\DBMS_project_vish\backend\pdf_parser\pdf_parser.py" "dummy.pdf" "jnf"'; echo shell_exec($cmd);

@@ -75,8 +75,17 @@ function validateInfStipend(
         rows?: Record<string, { monthly_stipend?: string; total_stipend?: string }> & { all?: { monthly_stipend?: string; total_stipend?: string } };
         stipend_monthly?: string;
         stipend_breakup?: string;
+        pdf_only?: boolean;
+        pdf_file?: string;
       }
     | undefined;
+
+  if (stipend?.pdf_only) {
+    if (!stipend.pdf_file) {
+      pushErr(fieldErrors, 'stipend.pdf_file', 'Please attach a PDF document.');
+    }
+    return;
+  }
 
   if (!stipend?.currency?.trim()) {
     pushErr(fieldErrors, 'stipend.currency', 'This field is mandatory.');

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   CircularProgress,
@@ -22,6 +23,7 @@ import { ArrowBack } from '@mui/icons-material';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import api from '@/lib/api';
+import { COUNTRIES } from '@/lib/countries';
 
 
 
@@ -41,7 +43,9 @@ type FormState = {
 
   recruiter_name: string;
   recruiter_designation: string;
+  recruiter_phone_code: string;
   recruiter_phone: string;
+  recruiter_alt_phone_code: string;
   recruiter_alt_phone: string;
   password: string;
   password_confirmation: string;
@@ -65,23 +69,26 @@ type FormState = {
   head_ta_name: string;
   head_ta_designation: string;
   head_ta_email: string;
+  head_ta_phone_code: string;
   head_ta_phone: string;
   head_ta_landline: string;
 
   poc1_name: string;
   poc1_designation: string;
   poc1_email: string;
+  poc1_phone_code: string;
   poc1_phone: string;
   poc1_landline: string;
 
   poc2_name: string;
   poc2_designation: string;
   poc2_email: string;
+  poc2_phone_code: string;
   poc2_phone: string;
   poc2_landline: string;
 };
 
-const MOBILE_REGEX = /^[6-9]\d{9}$/;
+const MOBILE_REGEX = /^\d{6,14}$/;
 const MOBILE_FIELDS: (keyof FormState)[] = [
   'recruiter_phone',
   'recruiter_alt_phone',
@@ -99,7 +106,9 @@ const initialForm: FormState = {
 
   recruiter_name: '',
   recruiter_designation: '',
+  recruiter_phone_code: '+91',
   recruiter_phone: '',
+  recruiter_alt_phone_code: '+91',
   recruiter_alt_phone: '',
   password: '',
   password_confirmation: '',
@@ -123,18 +132,21 @@ const initialForm: FormState = {
   head_ta_name: '',
   head_ta_designation: '',
   head_ta_email: '',
+  head_ta_phone_code: '+91',
   head_ta_phone: '',
   head_ta_landline: '',
 
   poc1_name: '',
   poc1_designation: '',
   poc1_email: '',
+  poc1_phone_code: '+91',
   poc1_phone: '',
   poc1_landline: '',
 
   poc2_name: '',
   poc2_designation: '',
   poc2_email: '',
+  poc2_phone_code: '+91',
   poc2_phone: '',
   poc2_landline: '',
 };
@@ -160,7 +172,7 @@ export default function RegisterPage() {
       (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const rawValue = event.target.value;
         const value = MOBILE_FIELDS.includes(field)
-          ? rawValue.replace(/\D/g, '').slice(0, 10)
+          ? rawValue.replace(/\D/g, '').slice(0, 14)
           : rawValue;
 
         setForm((prev) => ({
@@ -174,6 +186,13 @@ export default function RegisterPage() {
     setForm((prev) => ({
       ...prev,
       logo: file,
+    }));
+  };
+
+  const handlePhoneCodeChange = (field: keyof FormState) => (event: any, newValue: any) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: newValue ? newValue.code : '+91',
     }));
   };
 
@@ -211,11 +230,11 @@ export default function RegisterPage() {
       if (!form.recruiter_phone.trim()) {
         newErrors.recruiter_phone = 'Contact number is required';
       } else if (!isValidMobile(form.recruiter_phone)) {
-        newErrors.recruiter_phone = 'Enter a valid 10-digit mobile number';
+        newErrors.recruiter_phone = 'Enter a valid mobile number (6-14 digits)';
       }
 
       if (form.recruiter_alt_phone.trim() && !isValidMobile(form.recruiter_alt_phone)) {
-        newErrors.recruiter_alt_phone = 'Enter a valid 10-digit mobile number';
+        newErrors.recruiter_alt_phone = 'Enter a valid mobile number (6-14 digits)';
       }
 
       if (!form.password.trim()) {
@@ -253,13 +272,13 @@ export default function RegisterPage() {
       if (!form.head_ta_designation.trim()) newErrors.head_ta_designation = 'Head Talent Acquisition designation is required';
       if (!form.head_ta_email.trim()) newErrors.head_ta_email = 'Head Talent Acquisition email is required';
       if (!form.head_ta_phone.trim()) newErrors.head_ta_phone = 'Head Talent Acquisition mobile is required';
-      else if (!isValidMobile(form.head_ta_phone)) newErrors.head_ta_phone = 'Enter a valid 10-digit mobile number';
+      else if (!isValidMobile(form.head_ta_phone)) newErrors.head_ta_phone = 'Enter a valid mobile number (6-14 digits)';
 
       if (!form.poc1_name.trim()) newErrors.poc1_name = 'Primary contact name is required';
       if (!form.poc1_designation.trim()) newErrors.poc1_designation = 'Primary contact designation is required';
       if (!form.poc1_email.trim()) newErrors.poc1_email = 'Primary contact email is required';
       if (!form.poc1_phone.trim()) newErrors.poc1_phone = 'Primary contact mobile is required';
-      else if (!isValidMobile(form.poc1_phone)) newErrors.poc1_phone = 'Enter a valid 10-digit mobile number';
+      else if (!isValidMobile(form.poc1_phone)) newErrors.poc1_phone = 'Enter a valid mobile number (6-14 digits)';
 
       if (form.poc2_email && !form.poc2_name.trim()) {
         newErrors.poc2_name = 'Secondary contact name is required if email is entered';
@@ -269,7 +288,7 @@ export default function RegisterPage() {
       }
 
       if (form.poc2_phone.trim() && !isValidMobile(form.poc2_phone)) {
-        newErrors.poc2_phone = 'Enter a valid 10-digit mobile number';
+        newErrors.poc2_phone = 'Enter a valid mobile number (6-14 digits)';
       }
     }
 
@@ -287,9 +306,16 @@ export default function RegisterPage() {
       if (response.data?.draft) {
         const draft = response.data.draft;
 
+        const sanitizedData = { ...draft.form_data };
+        Object.keys(sanitizedData).forEach(key => {
+          if (sanitizedData[key] === null) {
+            sanitizedData[key] = '';
+          }
+        });
+
         setForm((prev) => ({
           ...prev,
-          ...draft.form_data,
+          ...sanitizedData,
           draft_id: draft.id,
           company_email: draft.email,
           email_verified: draft.email_verified,
@@ -429,7 +455,18 @@ export default function RegisterPage() {
       Object.entries(form).forEach(([key, value]) => {
         if (key === 'logo') return;
         if (value === null || value === undefined) return;
-        payload.append(key, String(value));
+
+        if (MOBILE_FIELDS.includes(key as keyof FormState)) {
+          const codeKey = `${key}_code` as keyof FormState;
+          const code = form[codeKey] || '+91';
+          if (String(value).trim() !== '') {
+            payload.append(key, `${code} ${value}`);
+          } else {
+            payload.append(key, '');
+          }
+        } else if (!key.endsWith('_code')) {
+          payload.append(key, String(value));
+        }
       });
 
       if (form.logo) {
@@ -527,10 +564,60 @@ export default function RegisterPage() {
           <TextField fullWidth label="Designation" margin="normal" value={form.recruiter_designation} onChange={handleChange('recruiter_designation')} error={!!errors.recruiter_designation} helperText={errors.recruiter_designation} sx={textFieldSx} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Contact Number (+91)" margin="normal" value={form.recruiter_phone} onChange={handleChange('recruiter_phone')} error={!!errors.recruiter_phone} helperText={errors.recruiter_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === form.recruiter_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={handlePhoneCodeChange('recruiter_phone_code')}
+              disableClearable
+              sx={{ minWidth: 100 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={textFieldSx} margin="normal" />}
+            />
+            <TextField fullWidth label="Contact Number" margin="normal" value={form.recruiter_phone} onChange={handleChange('recruiter_phone')} error={!!errors.recruiter_phone} helperText={errors.recruiter_phone} sx={textFieldSx} inputProps={{ maxLength: 14, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          </Box>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <TextField fullWidth label="Alternative Mobile" margin="normal" value={form.recruiter_alt_phone} onChange={handleChange('recruiter_alt_phone')} error={!!errors.recruiter_alt_phone} helperText={errors.recruiter_alt_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === form.recruiter_alt_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={handlePhoneCodeChange('recruiter_alt_phone_code')}
+              disableClearable
+              sx={{ minWidth: 100 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={textFieldSx} margin="normal" />}
+            />
+            <TextField fullWidth label="Alternative Mobile" margin="normal" value={form.recruiter_alt_phone} onChange={handleChange('recruiter_alt_phone')} error={!!errors.recruiter_alt_phone} helperText={errors.recruiter_alt_phone} sx={textFieldSx} inputProps={{ maxLength: 14, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          </Box>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <TextField
@@ -541,12 +628,12 @@ export default function RegisterPage() {
             value={form.password}
             onChange={handleChange('password')}
             error={!!errors.password}
-            helperText={
-              errors.password ||
-              'Must be at least 8 characters and include both letters and digits'
-            }
-            sx={textFieldSx}
+            helperText={errors.password}
+            sx={{ ...textFieldSx, mb: 0.5 }}
           />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 1, mb: 1 }}>
+            * Must be at least 8 characters and include both letters and digits
+          </Typography>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <TextField fullWidth type="password" label="Confirm Password" margin="normal" value={form.password_confirmation} onChange={handleChange('password_confirmation')} error={!!errors.password_confirmation} helperText={errors.password_confirmation} sx={textFieldSx} />
@@ -631,7 +718,34 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.head_ta_name} onChange={handleChange('head_ta_name')} error={!!errors.head_ta_name} helperText={errors.head_ta_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.head_ta_designation} onChange={handleChange('head_ta_designation')} error={!!errors.head_ta_designation} helperText={errors.head_ta_designation} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.head_ta_email} onChange={handleChange('head_ta_email')} error={!!errors.head_ta_email} helperText={errors.head_ta_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === form.head_ta_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={handlePhoneCodeChange('head_ta_phone_code')}
+              disableClearable
+              sx={{ minWidth: 160 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={textFieldSx} margin="dense" />}
+            />
+            <TextField fullWidth label="Mobile Number" margin="dense" value={form.head_ta_phone} onChange={handleChange('head_ta_phone')} error={!!errors.head_ta_phone} helperText={errors.head_ta_phone} sx={textFieldSx} inputProps={{ maxLength: 14, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          </Box>
+        </Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.head_ta_landline} onChange={handleChange('head_ta_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
@@ -642,7 +756,34 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc1_name} onChange={handleChange('poc1_name')} error={!!errors.poc1_name} helperText={errors.poc1_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc1_designation} onChange={handleChange('poc1_designation')} error={!!errors.poc1_designation} helperText={errors.poc1_designation} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc1_email} onChange={handleChange('poc1_email')} error={!!errors.poc1_email} helperText={errors.poc1_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === form.poc1_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={handlePhoneCodeChange('poc1_phone_code')}
+              disableClearable
+              sx={{ minWidth: 160 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={textFieldSx} margin="dense" />}
+            />
+            <TextField fullWidth label="Mobile Number" margin="dense" value={form.poc1_phone} onChange={handleChange('poc1_phone')} error={!!errors.poc1_phone} helperText={errors.poc1_phone} sx={textFieldSx} inputProps={{ maxLength: 14, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          </Box>
+        </Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc1_landline} onChange={handleChange('poc1_landline')} sx={textFieldSx} /></Grid>
       </Grid>
 
@@ -653,7 +794,34 @@ export default function RegisterPage() {
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Full Name" margin="dense" value={form.poc2_name} onChange={handleChange('poc2_name')} error={!!errors.poc2_name} helperText={errors.poc2_name} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Designation" margin="dense" value={form.poc2_designation} onChange={handleChange('poc2_designation')} sx={textFieldSx} /></Grid>
         <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Email Address" margin="dense" value={form.poc2_email} onChange={handleChange('poc2_email')} error={!!errors.poc2_email} helperText={errors.poc2_email} sx={textFieldSx} /></Grid>
-        <Grid size={{ xs: 12, md: 6 }}><TextField fullWidth label="Mobile Number (+91)" margin="dense" value={form.poc2_phone} onChange={handleChange('poc2_phone')} error={!!errors.poc2_phone} helperText={errors.poc2_phone} sx={textFieldSx} inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }} /></Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === form.poc2_phone_code) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={handlePhoneCodeChange('poc2_phone_code')}
+              disableClearable
+              sx={{ minWidth: 160 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={textFieldSx} margin="dense" />}
+            />
+            <TextField fullWidth label="Mobile Number" margin="dense" value={form.poc2_phone} onChange={handleChange('poc2_phone')} error={!!errors.poc2_phone} helperText={errors.poc2_phone} sx={textFieldSx} inputProps={{ maxLength: 14, inputMode: 'numeric', pattern: '[0-9]*' }} />
+          </Box>
+        </Grid>
         <Grid size={{ xs: 12 }}><TextField fullWidth label="Landline (Optional)" margin="dense" value={form.poc2_landline} onChange={handleChange('poc2_landline')} sx={textFieldSx} /></Grid>
       </Grid>
     </>

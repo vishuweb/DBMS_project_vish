@@ -39,6 +39,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import JnfStatusChip from '@/components/dashboard/JnfStatusChip';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 const LOCATION_LABEL: Record<string, string> = {
   in_office: 'On-Site',
@@ -201,7 +202,19 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
                       {item.status !== 'draft' && (
                         <Tooltip title="Download PDF" arrow placement="top">
                           <IconButton
-                            onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_URL}/pdf/${typeCode}/${item.id}`, '_blank')}
+                            onClick={async () => {
+                              try {
+                                const res = await api.get(`/pdf/${typeCode}/${item.id}`, { responseType: 'blob' });
+                                const blob = new Blob([res.data], { type: 'application/pdf' });
+                                const link = document.createElement('a');
+                                link.href = URL.createObjectURL(blob);
+                                link.download = `${typeCode.toUpperCase()}_${item.code || item.jnf_code || item.inf_code || item.id}.pdf`;
+                                link.click();
+                                URL.revokeObjectURL(link.href);
+                              } catch {
+                                alert('Failed to download PDF. Please try again.');
+                              }
+                            }}
                             size="small"
                             sx={{ bgcolor: '#ecfdf5', color: '#059669', '&:hover': { bgcolor: '#d1fae5', color: '#047857' }, borderRadius: '8px' }}
                           >
@@ -225,31 +238,25 @@ function FormTable({ title, data, typeCode, loading }: { title: string, data: an
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [jnfs, setJnfs] = useState<any[]>([]);
   const [infs, setInfs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem('user') || '{}') as Record<string, string>;
-      setUser(parsed);
-      if (parsed.role === 'admin') {
-        router.replace('/dashboard/admin');
-        return;
-      }
-    } catch {}
+    if (!user) return;
 
-    const companyId = (() => {
-      try { return JSON.parse(localStorage.getItem('user') || '{}')?.company_id; } catch { return null; }
-    })();
+    if (user.role === 'admin') {
+      router.replace('/dashboard/admin');
+      return;
+    }
 
     const fetchData = async () => {
       setLoading(true);
       try {
         const [jnfsRes, infsRes] = await Promise.all([
-          api.get('/dashboard/jnfs', companyId ? { params: { company_id: companyId } } : {}),
-          api.get('/dashboard/infs', companyId ? { params: { company_id: companyId } } : {}),
+          api.get('/dashboard/jnfs'),
+          api.get('/dashboard/infs'),
         ]);
         setJnfs(jnfsRes.data.data || []);
         setInfs(infsRes.data.data || []);
@@ -261,7 +268,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [router]);
+  }, [router, user]);
 
   const greeting = (() => {
     const h = new Date().getHours();

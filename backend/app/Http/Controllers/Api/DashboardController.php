@@ -12,11 +12,12 @@ use Illuminate\Http\JsonResponse;
 class DashboardController extends Controller
 {
     /**
-     * Return all JNFs for a given company.
+     * Return all JNFs for the authenticated user's company.
+     * Admins can optionally pass ?company_id= to view a specific company.
      */
     public function jnfs(Request $request): JsonResponse
     {
-        $companyId = $request->query('company_id');
+        $companyId = $this->resolveCompanyId($request);
 
         // List view only needs columns on `jnfs`; avoid eager-loading child tables
         // so a partially migrated DB (missing e.g. selection_rounds) still works.
@@ -38,11 +39,11 @@ class DashboardController extends Controller
     }
 
     /**
-     * Return all INFs for a given company.
+     * Return all INFs for the authenticated user's company.
      */
     public function infs(Request $request): JsonResponse
     {
-        $companyId = $request->query('company_id');
+        $companyId = $this->resolveCompanyId($request);
 
         $query = Inf::with(['company'])->latest();
 
@@ -66,7 +67,7 @@ class DashboardController extends Controller
      */
     public function stats(Request $request): JsonResponse
     {
-        $companyId = $request->query('company_id');
+        $companyId = $this->resolveCompanyId($request);
 
         $query = Jnf::query();
 
@@ -87,5 +88,24 @@ class DashboardController extends Controller
             'approved'  => $approved,
             'rejected'  => $rejected,
         ]);
+    }
+
+    /**
+     * Determine the company_id to filter by.
+     * - Admins can explicitly pass ?company_id= (or omit for all).
+     * - Recruiters are locked to their own company.
+     */
+    private function resolveCompanyId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        // Admins can view any company (or all if no filter)
+        if ($user->isAdmin()) {
+            $explicit = $request->query('company_id');
+            return $explicit ? (int) $explicit : null;
+        }
+
+        // Recruiters can only see their own company
+        return $user->company?->id;
     }
 }

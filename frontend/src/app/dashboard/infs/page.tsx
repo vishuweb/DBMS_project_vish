@@ -25,7 +25,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import InfStatusChip from '@/components/dashboard/InfStatusChip';
 import api from '@/lib/api';
-import { isStoredAdmin } from '@/lib/dashboardRole';
+import { useAuth } from '@/lib/auth';
 import { canOpenRecruiterWizard } from '@/lib/recruiterEdit';
 
 const LOCATION_LABEL: Record<string, string> = {
@@ -51,6 +51,7 @@ type Inf = Record<string, any>;
 
 export default function InfsPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [infs, setInfs] = useState<Inf[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -60,20 +61,15 @@ export default function InfsPage() {
   const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (isStoredAdmin()) {
+    if (!user) return;
+    if (user.role === 'admin') {
       router.replace('/dashboard/admin');
       return;
     }
     const fetchInfs = async () => {
       setLoading(true);
       try {
-        let companyId: number | null = null;
-        try {
-          const u = JSON.parse(localStorage.getItem('user') || '{}');
-          companyId = u?.company_id ?? null;
-        } catch { /* ignore */ }
-
-        const res = await api.get('/dashboard/infs', companyId ? { params: { company_id: companyId } } : {});
+        const res = await api.get('/dashboard/infs');
         setInfs(res.data.data ?? res.data ?? []);
       } catch {
         setInfs([]);
@@ -82,15 +78,10 @@ export default function InfsPage() {
       }
     };
     fetchInfs();
-  }, [router]);
+  }, [router, user]);
 
   const getCompanyId = (): number | null => {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}');
-      return u?.company_id ?? null;
-    } catch {
-      return null;
-    }
+    return user?.company_id ?? null;
   };
 
   const confirmDeleteInf = async () => {
@@ -363,11 +354,18 @@ export default function InfsPage() {
                             {inf.status === 'approved' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
-                                  onClick={() => {
-                                      const u = JSON.parse(localStorage.getItem('user') || '{}');
-                                      let url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/inf/${inf.id}?role=${u.role}`;
-                                      if (u.role === 'recruiter') url += `&company_id=${u.company_id}`;
-                                      window.open(url, '_blank');
+                                  onClick={async () => {
+                                      try {
+                                        const res = await api.get(`/pdf/inf/${inf.id}`, { responseType: 'blob' });
+                                        const blob = new Blob([res.data], { type: 'application/pdf' });
+                                        const link = document.createElement('a');
+                                        link.href = URL.createObjectURL(blob);
+                                        link.download = `INF_${inf.inf_code || inf.id}.pdf`;
+                                        link.click();
+                                        URL.revokeObjectURL(link.href);
+                                      } catch {
+                                        alert('Failed to download PDF. Please try again.');
+                                      }
                                   }}
                                   size="small"
                                   sx={{ bgcolor: '#ecfdf5', color: '#059669', '&:hover': { bgcolor: '#d1fae5' }, borderRadius: '8px' }}
@@ -390,7 +388,7 @@ export default function InfsPage() {
                                 </span>
                               </Tooltip>
                             )}
-                            {inf.status !== 'approved' && (
+                            {inf.status === 'draft' && (
                               <Tooltip title="Delete INF">
                                 <IconButton
                                   size="small"

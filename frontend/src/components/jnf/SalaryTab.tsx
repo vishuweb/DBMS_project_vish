@@ -7,8 +7,10 @@ import {
   Table, TableHead, TableBody, TableRow, TableCell,
   InputAdornment,
   FormHelperText,
+  Autocomplete
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import { CURRENCIES, getCurrencySymbol } from '@/lib/currencies';
 
 interface Props {
   formData: Record<string, unknown>;
@@ -19,8 +21,6 @@ interface Props {
   fieldErrors?: Record<string, string>;
 }
 
-const CURRENCIES = ['INR (₹)', 'USD ($)', 'EUR (€)'];
-const CURRENCY_SYMBOL: Record<string, string> = { 'INR (₹)': '₹', 'USD ($)': '$', 'EUR (€)': '€' };
 const PROGRAMME_ROWS = ['UG (B.Tech/Dual)', 'PG - M.Tech', 'PG - M.Sc', 'MBA'];
 
 const BONUS_FIELDS = [
@@ -57,8 +57,12 @@ interface SalaryRow { ctc: string; base: string; takehome: string; }
 export default function SalaryTab({ formData, updateForm, onNext, onBack, onSaveDraft, fieldErrors = {} }: Props) {
   const { salary } = formData as any;
 
-  const [currency, setCurrency] = useState<string>(salary?.currency || (formData.currency as string) || 'INR (₹)');
+  const initialCurrency = ((salary?.currency as string) || (formData.currency as string) || 'INR').split(' ')[0];
+  const [currency, setCurrency] = useState<string>(initialCurrency);
   const [sameForAll, setSameForAll] = useState<boolean>(salary?.same_for_all ?? true);
+  const [pdfOnly, setPdfOnly] = useState<boolean>(!!salary?.pdf_only);
+  const [pdfFile, setPdfFile] = useState<string>(salary?.pdf_file || '');
+  const [pdfFileName, setPdfFileName] = useState<string>(salary?.pdf_filename || '');
   const [grossSalary, setGrossSalary] = useState<string>(salary?.gross_salary || (formData.ctc as string) || '');
   const [ctcBreakup, setCtcBreakup] = useState<string>(salary?.ctc_breakup || '');
   const [bondAmount, setBondAmount] = useState<string>(salary?.bond_amount || '');
@@ -103,7 +107,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack, onSave
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.ctc, formData.currency, formData.bond_details, salary]);
 
-  const sym = CURRENCY_SYMBOL[currency] || '₹';
+  const sym = getCurrencySymbol(currency);
 
   const rowFieldError = (prog: string, field: 'ctc' | 'base' | 'takehome') =>
     fieldErrors[`salary.row.${prog}.${field}`] || '';
@@ -116,8 +120,31 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack, onSave
     setBonuses(prev => ({ ...prev, [key]: { ...prev[key], [field]: val } }));
   };
 
+  const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.type !== 'application/pdf') {
+        alert('Please upload a PDF file.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('File is too large. Please upload a file smaller than 5MB.');
+        return;
+      }
+      setPdfFileName(file.name);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setPdfFile(ev.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const buildPatch = () => ({
     salary: {
+      pdf_only: pdfOnly,
+      pdf_file: pdfFile,
+      pdf_filename: pdfFileName,
       currency, same_for_all: sameForAll,
       rows: sameForAll ? { all: rows['UG (B.Tech/Dual)'] } : rows,
       bonuses, gross_salary: grossSalary, ctc_breakup: ctcBreakup,
@@ -136,17 +163,71 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack, onSave
 
   return (
     <Box>
+      {/* PDF Only Toggle */}
+      <Paper elevation={0} sx={{ border: '1px solid', borderColor: pdfOnly ? '#7d000040' : '#e0e7ff', borderRadius: '12px', px: 2.5, py: 2, mb: 3, bgcolor: pdfOnly ? '#fdf2f2' : '#f8fafc', display: 'flex', alignItems: 'flex-start', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+          <Box>
+            <Typography fontSize={14} fontWeight={600} color="#1e293b">
+              Attach PDF instead of filling details manually
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Check this if you prefer to upload a salary breakdown PDF.
+            </Typography>
+          </Box>
+          <Switch
+            checked={pdfOnly}
+            onChange={e => setPdfOnly(e.target.checked)}
+            sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
+          />
+        </Box>
+        <Collapse in={pdfOnly} sx={{ width: '100%' }}>
+          <Divider sx={{ my: 1.5 }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Button variant="outlined" component="label" sx={{ textTransform: 'none', borderRadius: '8px', borderColor: '#cbd5e1', color: '#475569' }}>
+              Upload PDF
+              <input type="file" accept="application/pdf" hidden onChange={handlePdfUpload} />
+            </Button>
+            {pdfFileName && (
+              <Typography variant="body2" color="#16a34a" fontWeight={600}>
+                {pdfFileName} attached.
+              </Typography>
+            )}
+          </Box>
+          {fieldErrors['salary.pdf_file'] && (
+            <FormHelperText error sx={{ mt: 1 }}>{fieldErrors['salary.pdf_file']}</FormHelperText>
+          )}
+        </Collapse>
+      </Paper>
+
+      <Collapse in={!pdfOnly}>
       {/* Currency + Structure Toggle */}
       <SectionHeader title="Salary Structure Settings" />
       <Grid container spacing={2} alignItems="center" sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControl fullWidth size="small" sx={fieldSx} error={!!fieldErrors['salary.currency']}>
-            <InputLabel>Currency</InputLabel>
-            <Select value={currency} label="Currency" onChange={e => setCurrency(e.target.value)}>
-              {CURRENCIES.map(c => <MenuItem key={c} value={c}>{c}</MenuItem>)}
-            </Select>
-            {fieldErrors['salary.currency'] ? <FormHelperText>{fieldErrors['salary.currency']}</FormHelperText> : null}
-          </FormControl>
+          <Autocomplete
+            size="small"
+            options={CURRENCIES}
+            getOptionLabel={(option) => `${option.code} (${option.symbol})`}
+            isOptionEqualToValue={(option, value) => option.code === value.code}
+            filterOptions={(options, { inputValue }) => {
+              const q = inputValue.toLowerCase();
+              return options.filter(o => o.code.toLowerCase().includes(q) || o.symbol.toLowerCase().includes(q));
+            }}
+            renderOption={(props, option) => {
+              const { key, ...rest } = props as any;
+              return (
+                <li key={option.code} {...rest}>
+                  {option.code} ({option.symbol})
+                </li>
+              );
+            }}
+            value={CURRENCIES.find(c => c.code === currency) || CURRENCIES.find(c => c.code === 'INR') || undefined}
+            onChange={(e, newValue) => setCurrency(newValue ? newValue.code : 'INR')}
+            disableClearable
+            renderInput={(params) => (
+              <TextField {...params} label="Currency" sx={fieldSx} error={!!fieldErrors['salary.currency']} helperText={fieldErrors['salary.currency'] || ''} />
+            )}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 8 }}>
           <Paper elevation={0} sx={{ border: '1px solid #e0e7ff', borderRadius: '12px', px: 2.5, py: 1.5, bgcolor: '#f0f4ff', display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -232,7 +313,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack, onSave
               <Collapse in={bonuses[key].enabled}>
                 <TextField
                   fullWidth size="small" placeholder={`Amount in ${currency}`}
-                  value={bonuses[key].value}
+                  value={bonuses[key]?.value || ''}
                   onChange={e => updateBonus(key, 'value', e.target.value)}
                   InputProps={{ startAdornment: <InputAdornment position="start">{sym}</InputAdornment> }}
                   sx={fieldSx}
@@ -320,6 +401,7 @@ export default function SalaryTab({ formData, updateForm, onNext, onBack, onSave
           />
         </Grid>
       </Grid>
+      </Collapse>
 
       {/* Nav */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 4, pt: 3, borderTop: '1px solid #f1f5f9' }}>

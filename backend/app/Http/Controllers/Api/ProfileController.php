@@ -21,6 +21,11 @@ class ProfileController extends Controller
             return response()->json(['message' => 'company_id is required'], 422);
         }
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $companyId !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $company = Company::with(['contacts', 'user'])->find($companyId);
 
         if (!$company) {

@@ -57,7 +57,10 @@ class InfController extends Controller
     {
         $query = Inf::with('company')->latest();
 
-        if ($request->has('company_id')) {
+        $user = $request->user();
+        if (!$user->isAdmin()) {
+            $query->where('company_id', $user->company?->id);
+        } else if ($request->has('company_id')) {
             $query->where('company_id', $request->company_id);
         }
 
@@ -67,6 +70,11 @@ class InfController extends Controller
     public function store(StoreInfRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
+
+        if (!$user->isAdmin()) {
+            $validated['company_id'] = $user->company?->id;
+        }
 
         if (empty($validated['inf_code'])) {
             $validated['inf_code'] = $this->nextUniqueInfCode();
@@ -105,6 +113,11 @@ class InfController extends Controller
 
     public function show(Request $request, Inf $inf): JsonResponse
     {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         if ($request->boolean('wizard')) {
             $inf->load('company');
 
@@ -126,6 +139,11 @@ class InfController extends Controller
 
     public function update(Request $request, Inf $inf): JsonResponse
     {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $inf->update($request->all());
 
         return response()->json([
@@ -139,14 +157,15 @@ class InfController extends Controller
      */
     public function finalize(StoreInfRequest $request, Inf $inf): JsonResponse
     {
-        if ((int) $request->input('company_id') !== (int) $inf->company_id) {
+        $isAdmin = auth()->user() && auth()->user()->role === 'admin';
+        if (!$isAdmin && (int) $request->input('company_id') !== (int) $inf->company_id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         $canFinalize = match (true) {
+            $isAdmin => true,
             $inf->status === 'draft' => true,
             $inf->status === 'reverted' => true,
-            $inf->status === 'submitted' && ! $inf->recruiter_self_edit_consumed => true,
             default => false,
         };
 
@@ -242,9 +261,9 @@ class InfController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        if ($inf->status === 'approved') {
+        if ($inf->status !== 'draft') {
             return response()->json([
-                'message' => 'Approved INFs cannot be deleted. Please contact CDC if you need changes.',
+                'message' => 'Only draft INFs can be deleted.',
             ], 422);
         }
 

@@ -142,6 +142,8 @@ export default function AdminInfDetail() {
     );
   }
 
+  const wizardStipend = (inf.wizard_form_data?.stipend ?? {}) as Record<string, unknown>;
+
   return (
     <DashboardLayout>
       <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1200, mx: 'auto' }}>
@@ -212,9 +214,18 @@ export default function AdminInfDetail() {
               <Button
                 variant="outlined"
                 startIcon={<DownloadIcon />}
-                onClick={() => {
-                  const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/inf/${id}`;
-                  window.open(url, '_blank');
+                onClick={async () => {
+                  try {
+                    const res = await api.get(`/pdf/inf/${id}`, { responseType: 'blob' });
+                    const blob = new Blob([res.data], { type: 'application/pdf' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `INF_${inf.inf_code || id}.pdf`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                  } catch {
+                    alert('Failed to download PDF. Please try again.');
+                  }
                 }}
                 sx={{
                   borderColor: '#059669',
@@ -254,20 +265,43 @@ export default function AdminInfDetail() {
               <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
                 Currency: {inf.currency_type || 'INR (₹)'}
               </Typography>
-              {inf.stipend_monthly && (
-                <Box sx={{ mb: 2, p: 2, bgcolor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
-                  <Typography variant="caption" color="#166534" fontWeight={700}>Base Monthly Stipend</Typography>
-                  <Typography variant="h6" color="#15803d" fontWeight={800}>{formatCurrency(inf.stipend_monthly, inf.currency_type)}</Typography>
+              {wizardStipend.pdf_only && wizardStipend.pdf_file ? (
+                <Box sx={{ mb: 2, p: 2, borderRadius: '12px', border: '1px dashed rgba(0,0,0,0.12)', bgcolor: '#fdfdfd' }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                    The recruiter attached a PDF with the stipend details instead of filling out the structure.
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    startIcon={<DownloadIcon />}
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = wizardStipend.pdf_file as string;
+                      link.download = (wizardStipend.pdf_filename as string) || `Stipend_Details_${inf.inf_code || id}.pdf`;
+                      link.click();
+                    }}
+                    sx={{ textTransform: 'none', borderRadius: '8px' }}
+                  >
+                    Download Stipend PDF
+                  </Button>
                 </Box>
+              ) : (
+                <>
+                  {inf.stipend_monthly && (
+                    <Box sx={{ mb: 2, p: 2, bgcolor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px' }}>
+                      <Typography variant="caption" color="#166534" fontWeight={700}>Base Monthly Stipend</Typography>
+                      <Typography variant="h6" color="#15803d" fontWeight={800}>{formatCurrency(inf.stipend_monthly, inf.currency_type)}</Typography>
+                    </Box>
+                  )}
+                  {inf.allowed_programs?.map((ap: any) => (
+                    ap.stipend_detail?.monthly_stipend && (
+                      <Box key={ap.id} sx={{ mb: 1.5, p: 1.5, borderRadius: '10px', border: '1px solid #e0e7ff', bgcolor: '#fafbff' }}>
+                        <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1}>{ap.program_department_map?.display_name || `Program #${ap.id}`}</Typography>
+                        <Typography variant="body2" fontWeight={600}>{formatCurrency(ap.stipend_detail.monthly_stipend, inf.currency_type)}</Typography>
+                      </Box>
+                    )
+                  ))}
+                </>
               )}
-              {inf.allowed_programs?.map((ap: any) => (
-                ap.stipend_detail?.monthly_stipend && (
-                  <Box key={ap.id} sx={{ mb: 1.5, p: 1.5, borderRadius: '10px', border: '1px solid #e0e7ff', bgcolor: '#fafbff' }}>
-                    <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1}>{ap.program_department_map?.display_name || `Program #${ap.id}`}</Typography>
-                    <Typography variant="body2" fontWeight={600}>{formatCurrency(ap.stipend_detail.monthly_stipend, inf.currency_type)}</Typography>
-                  </Box>
-                )
-              ))}
             </SectionCard>
 
             <SectionCard title="Selection Process" icon={<AssignmentTurnedInIcon />}>

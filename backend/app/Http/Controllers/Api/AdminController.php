@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Jnf;
 use App\Models\Inf;
+use App\Models\Company;
 use App\Models\AlumniApplication;
 use App\Models\ApprovalHistory;
 use App\Models\InfApprovalHistory;
@@ -57,6 +58,55 @@ class AdminController extends Controller
             'jnf'    => $jnfStats,
             'inf'    => $infStats,
             'alumni' => $alumniStats,
+        ]);
+    }
+
+    /**
+     * Get all registered companies with contacts.
+     */
+    public function companies(): JsonResponse
+    {
+        $companies = Company::with(['contacts', 'user'])
+            ->latest()
+            ->get()
+            ->map(function ($company) {
+                return [
+                    'id'                     => $company->id,
+                    'company_name'           => $company->company_name,
+                    'website'                => $company->website,
+                    'industry'               => $company->industry,
+                    'company_type'           => $company->company_type,
+                    'about_company'          => $company->about_company,
+                    'headquarters_address'   => $company->headquarters_address,
+                    'city'                   => $company->city,
+                    'state'                  => $company->state,
+                    'country'                => $company->country,
+                    'postal_code'            => $company->postal_code,
+                    'official_email'         => $company->official_email,
+                    'official_phone'         => $company->official_phone,
+                    'employee_count'         => $company->employee_count,
+                    'date_of_establishment'  => $company->date_of_establishment,
+                    'annual_turnover'        => $company->annual_turnover,
+                    'linkedin_url'           => $company->linkedin_url,
+                    'industry_tags'          => $company->industry_tags,
+                    'hq_country'             => $company->hq_country,
+                    'hq_city'                => $company->hq_city,
+                    'nature_of_business'     => $company->nature_of_business,
+                    'user_email'             => $company->user->email ?? null,
+                    'contacts'               => $company->contacts->map(fn ($c) => [
+                        'contact_name'  => $c->contact_name,
+                        'designation'   => $c->designation,
+                        'email'         => $c->email,
+                        'phone'         => $c->phone,
+                        'is_primary'    => $c->is_primary,
+                    ]),
+                    'created_at'             => $company->created_at,
+                ];
+            });
+
+        return response()->json([
+            'data'  => $companies,
+            'total' => $companies->count(),
         ]);
     }
 

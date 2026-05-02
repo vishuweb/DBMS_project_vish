@@ -25,6 +25,11 @@ class JnfDraftController extends Controller
             'form_data'    => 'nullable|array',
         ]);
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $draft = JnfDraft::updateOrCreate(
             ['company_id' => $validated['company_id']],
             [
@@ -49,11 +54,16 @@ class JnfDraftController extends Controller
      */
     public function load(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        $draft = JnfDraft::where('company_id', $request->query('company_id'))->first();
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $draft = JnfDraft::where('company_id', $validated['company_id'])->first();
 
         if (!$draft) {
             return response()->json([
@@ -80,11 +90,16 @@ class JnfDraftController extends Controller
      */
     public function destroy(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        $deleted = JnfDraft::where('company_id', $request->query('company_id'))->delete();
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $deleted = JnfDraft::where('company_id', $validated['company_id'])->delete();
 
         return response()->json([
             'message' => $deleted ? 'Draft deleted.' : 'No draft to delete.',

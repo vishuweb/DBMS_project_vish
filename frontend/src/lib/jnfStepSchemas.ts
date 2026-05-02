@@ -100,8 +100,17 @@ function validateSalary(
         rows?: Record<string, { ctc?: string; base?: string; takehome?: string }> & { all?: { ctc?: string; base?: string; takehome?: string } };
         gross_salary?: string;
         ctc_breakup?: string;
+        pdf_only?: boolean;
+        pdf_file?: string;
       }
     | undefined;
+
+  if (salary?.pdf_only) {
+    if (!salary.pdf_file) {
+      pushErr(fieldErrors, 'salary.pdf_file', 'Please attach a PDF document.');
+    }
+    return;
+  }
 
   if (!salary?.currency?.trim()) {
     pushErr(fieldErrors, 'salary.currency', 'This field is mandatory.');

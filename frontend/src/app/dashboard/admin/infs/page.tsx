@@ -30,6 +30,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import EditIcon from '@mui/icons-material/Edit';
 
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import InfStatusChip from '@/components/dashboard/InfStatusChip';
@@ -304,13 +305,36 @@ export default function AdminInfsList() {
                                 <VisibilityIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
+                            <Tooltip title="Edit INF">
+                              <IconButton
+                                component={Link}
+                                href={`/dashboard/infs/new?id=${inf.id}`}
+                                size="small"
+                                sx={{
+                                  bgcolor: '#fffbeb',
+                                  color: '#b45309',
+                                  '&:hover': { bgcolor: '#fef3c7' },
+                                  borderRadius: '8px',
+                                }}
+                              >
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                             {inf.status !== 'draft' && (
                               <Tooltip title="Download PDF">
                                 <IconButton
-                                  onClick={() => {
-                                      const u = JSON.parse(localStorage.getItem('user') || '{}');
-                                      let url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/inf/${inf.id}?role=${u.role}`;
-                                      window.open(url, '_blank');
+                                  onClick={async () => {
+                                      try {
+                                        const res = await api.get(`/pdf/inf/${inf.id}`, { responseType: 'blob' });
+                                        const blob = new Blob([res.data], { type: 'application/pdf' });
+                                        const link = document.createElement('a');
+                                        link.href = URL.createObjectURL(blob);
+                                        link.download = `INF_${inf.inf_code || inf.id}.pdf`;
+                                        link.click();
+                                        URL.revokeObjectURL(link.href);
+                                      } catch {
+                                        alert('Failed to download PDF. Please try again.');
+                                      }
                                   }}
                                   size="small"
                                   sx={{ bgcolor: '#ecfdf5', color: '#059669', '&:hover': { bgcolor: '#d1fae5' }, borderRadius: '8px' }}

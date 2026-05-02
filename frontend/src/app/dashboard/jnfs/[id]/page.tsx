@@ -203,9 +203,18 @@ export default function JnfDetailPage({ params }: { params: any }) {
                 <Button
                   variant="contained"
                   startIcon={<DownloadIcon />}
-                  onClick={() => {
-                    const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${id}`;
-                    window.open(url, '_blank');
+                  onClick={async () => {
+                    try {
+                      const res = await api.get(`/pdf/jnf/${id}`, { responseType: 'blob' });
+                      const blob = new Blob([res.data], { type: 'application/pdf' });
+                      const link = document.createElement('a');
+                      link.href = URL.createObjectURL(blob);
+                      link.download = `JNF_${jnf.jnf_code || id}.pdf`;
+                      link.click();
+                      URL.revokeObjectURL(link.href);
+                    } catch {
+                      alert('Failed to download PDF. Please try again.');
+                    }
                   }}
                   sx={{
                     background: 'linear-gradient(90deg, #065f46, #059669)',

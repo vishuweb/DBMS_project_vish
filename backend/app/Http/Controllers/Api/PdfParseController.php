@@ -56,9 +56,9 @@ class PdfParseController extends Controller
         // Try "python" first, fall back to "python3"
         $pythonBin = $this->findPython();
 
-        // Do NOT merge stderr into stdout (2>&1) — Python warnings on stderr would break JSON.
+        // Temporarily merge stderr to stdout to see the real python error in the "detail" response.
         $envPrefix = PHP_OS_FAMILY === 'Windows' ? '' : 'PYTHONWARNINGS=ignore ';
-        $cmd = "{$envPrefix}{$pythonBin} {$safeScript} {$safePdfPath} {$safeFormType}";
+        $cmd = "{$envPrefix}{$pythonBin} {$safeScript} {$safePdfPath} {$safeFormType} 2>&1";
         $output = shell_exec($cmd);
 
         // ── 5. Clean up temp file ──────────────────────────────────────────
@@ -106,6 +106,8 @@ class PdfParseController extends Controller
     private function findPython(): string
     {
         $paths = [
+            base_path('../venv/Scripts/python.exe'),
+            base_path('../venv/bin/python'),
             'python3',
             'python',
             'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',

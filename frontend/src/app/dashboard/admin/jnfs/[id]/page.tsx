@@ -247,9 +247,18 @@ export default function AdminJnfDetail() {
               <Button
                 variant="outlined"
                 startIcon={<DownloadIcon />}
-                onClick={() => {
-                  const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/jnf/${id}`;
-                  window.open(url, '_blank');
+                onClick={async () => {
+                  try {
+                    const res = await api.get(`/pdf/jnf/${id}`, { responseType: 'blob' });
+                    const blob = new Blob([res.data], { type: 'application/pdf' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `JNF_${jnf.jnf_code || id}.pdf`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                  } catch {
+                    alert('Failed to download PDF. Please try again.');
+                  }
                 }}
                 sx={{
                   borderColor: '#059669',
@@ -317,45 +326,68 @@ export default function AdminJnfDetail() {
               <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
                 Currency: {jnf.currency_type || 'INR'}
               </Typography>
-              {salaryRows.length === 0 && (
-                <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                  No salary details have been added for this JNF.
-                </Typography>
-              )}
-              {salaryRows.map((row) => (
-                <Box
-                  key={row.key}
-                  sx={{
-                    mb: 2,
-                    p: 2,
-                    borderRadius: '12px',
-                    border: '1px solid rgba(30,64,175,0.12)',
-                    bgcolor: '#fafbff',
-                    '&:last-child': { mb: 0 },
-                  }}
-                >
-                  <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1.5}>
-                    {row.program}
+              {wizardSalary.pdf_only && wizardSalary.pdf_file ? (
+                <Box sx={{ mb: 2, p: 2, borderRadius: '12px', border: '1px dashed rgba(0,0,0,0.12)', bgcolor: '#fdfdfd' }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                    The recruiter attached a PDF with the salary details instead of filling out the structure.
                   </Typography>
-                  <Grid container spacing={1.5}>
-                    {[
-                      { label: 'CTC / Annum', value: row.ctc },
-                      { label: 'Base Salary', value: row.base },
-                      { label: 'Monthly Fixed', value: row.monthlyFixed },
-                      { label: 'Joining Bonus', value: row.joiningBonus },
-                      { label: 'Retention Bonus', value: row.retentionBonus },
-                      { label: 'ESOPs', value: row.esops },
-                    ].map(({ label, value }) => (
-                      <Grid size={{ xs: 6, sm: 4 }} key={label}>
-                        <Box sx={{ p: 1.5, bgcolor: '#fff', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.05)' }}>
-                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Typography>
-                          <Typography variant="body2" fontWeight={700} fontSize={14} mt={0.3}>{value}</Typography>
-                        </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
+                  <Button
+                    variant="outlined"
+                    startIcon={<DownloadIcon />}
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = wizardSalary.pdf_file as string;
+                      link.download = (wizardSalary.pdf_filename as string) || `Salary_Details_${jnf.jnf_code || id}.pdf`;
+                      link.click();
+                    }}
+                    sx={{ textTransform: 'none', borderRadius: '8px' }}
+                  >
+                    Download Salary PDF
+                  </Button>
                 </Box>
-              ))}
+              ) : (
+                <>
+                  {salaryRows.length === 0 && (
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
+                      No salary details have been added for this JNF.
+                    </Typography>
+                  )}
+                  {salaryRows.map((row) => (
+                    <Box
+                      key={row.key}
+                      sx={{
+                        mb: 2,
+                        p: 2,
+                        borderRadius: '12px',
+                        border: '1px solid rgba(30,64,175,0.12)',
+                        bgcolor: '#fafbff',
+                        '&:last-child': { mb: 0 },
+                      }}
+                    >
+                      <Typography variant="body2" fontWeight={700} color="#7d0000" mb={1.5}>
+                        {row.program}
+                      </Typography>
+                      <Grid container spacing={1.5}>
+                        {[
+                          { label: 'CTC / Annum', value: row.ctc },
+                          { label: 'Base Salary', value: row.base },
+                          { label: 'Monthly Fixed', value: row.monthlyFixed },
+                          { label: 'Joining Bonus', value: row.joiningBonus },
+                          { label: 'Retention Bonus', value: row.retentionBonus },
+                          { label: 'ESOPs', value: row.esops },
+                        ].map(({ label, value }) => (
+                          <Grid size={{ xs: 6, sm: 4 }} key={label}>
+                            <Box sx={{ p: 1.5, bgcolor: '#fff', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.05)' }}>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Typography>
+                              <Typography variant="body2" fontWeight={700} fontSize={14} mt={0.3}>{value}</Typography>
+                            </Box>
+                          </Grid>
+                        ))}
+                      </Grid>
+                    </Box>
+                  ))}
+                </>
+              )}
             </SectionCard>
 
             <SectionCard title="Selection Process" icon={<AssignmentTurnedInIcon />}>

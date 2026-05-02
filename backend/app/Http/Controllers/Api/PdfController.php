@@ -18,6 +18,12 @@ class PdfController extends Controller
      */
     public function downloadJnf(Request $request, int $id)
     {
+        $jnf = \App\Models\Jnf::findOrFail($id);
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $service = new JnfPdfService();
         $data = $service->formatForPdf($id);
 
@@ -43,6 +49,12 @@ class PdfController extends Controller
      */
     public function downloadInf(Request $request, int $id)
     {
+        $inf = \App\Models\Inf::findOrFail($id);
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $service = new InfPdfService();
         $data = $service->formatForPdf($id);
 

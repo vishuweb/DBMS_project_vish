@@ -263,13 +263,11 @@ export default function EligibilityTab({ formData, updateForm, onNext, onBack, o
     const applyTo = (map: ProgramMap, setMap: (m: ProgramMap) => void) => {
       const updated = { ...map };
       Object.keys(updated).forEach(b => {
-        if (updated[b].selected) {
-          updated[b] = {
-            ...updated[b],
-            ...(globalCgpa ? { min_cgpa: globalCgpa } : {}),
-            ...(globalBacklogs ? { max_backlogs: globalBacklogs } : {}),
-          };
-        }
+        updated[b] = {
+          ...updated[b],
+          ...(globalCgpa ? { min_cgpa: globalCgpa } : {}),
+          ...(globalBacklogs ? { max_backlogs: globalBacklogs } : {}),
+        };
       });
       setMap(updated);
     };

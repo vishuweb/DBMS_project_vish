@@ -535,9 +535,18 @@ export default function AdminAlumniPage() {
               <Button
                 startIcon={<DownloadIcon />}
                 variant="contained"
-                onClick={() => {
-                  const url = `${process.env.NEXT_PUBLIC_API_URL}/pdf/alumni/${selected.id}?role=admin`;
-                  window.open(url, '_blank');
+                onClick={async () => {
+                  try {
+                    const res = await api.get(`/pdf/alumni/${selected.id}`, { responseType: 'blob' });
+                    const blob = new Blob([res.data], { type: 'application/pdf' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `ALUMNI_${selected.id}.pdf`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                  } catch {
+                    alert('Failed to download PDF. Please try again.');
+                  }
                 }}
                 sx={{
                   bgcolor: '#7c3aed',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 
 class LoginController extends Controller
@@ -52,6 +53,9 @@ class LoginController extends Controller
 
         $user->load('company');
 
+        // Revoke existing tokens for this user to enforce single-session
+        $user->tokens()->delete();
+
         $token = $user->createToken('spa-login')->plainTextToken;
 
         return response()->json([
@@ -62,5 +66,35 @@ class LoginController extends Controller
                 'company_name' => $user->company?->company_name,
             ]),
         ], 200);
+    }
+
+    /**
+     * Revoke the current user's access token(s) and end the session.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        // Revoke all tokens for this user
+        $request->user()->tokens()->delete();
+
+        return response()->json([
+            'message' => 'Logged out successfully.',
+        ]);
+    }
+
+    /**
+     * Return the currently authenticated user.
+     * Used by the frontend to validate the token on page load.
+     */
+    public function user(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->load('company');
+
+        return response()->json([
+            'user' => array_merge($user->toArray(), [
+                'company_id'   => $user->company?->id,
+                'company_name' => $user->company?->company_name,
+            ]),
+        ]);
     }
 }

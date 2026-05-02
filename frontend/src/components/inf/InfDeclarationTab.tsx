@@ -15,6 +15,7 @@ import SchoolIcon from '@mui/icons-material/School';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
 import api from '@/lib/api';
+import FormPreviewDialog from '@/components/shared/FormPreviewDialog';
 import {
   buildEligibilityForApi,
   buildSelectionRoundsFromWizard,
@@ -102,6 +103,7 @@ export default function InfDeclarationTab({ formData, updateForm, onBack, infId,
   const [submitted, setSubmitted] = useState(false);
   const [mailSent, setMailSent] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showFullPreview, setShowFullPreview] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
   const allChecked = DECLARATIONS.every(d => checks[d.key]);
@@ -454,10 +456,10 @@ export default function InfDeclarationTab({ formData, updateForm, onBack, infId,
           <Tooltip title={!canSubmit ? 'Accept all declarations and fill signatory details first' : ''} arrow>
             <span>
               <Button
-                onClick={handleSubmit}
+                onClick={() => setShowFullPreview(true)}
                 disabled={!canSubmit || submitting}
                 variant="contained"
-                startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
+                startIcon={<SendIcon />}
                 sx={{
                   borderRadius: '10px', textTransform: 'none', fontWeight: 700, px: 4,
                   background: canSubmit ? 'linear-gradient(90deg,#16a34a,#22c55e)' : undefined,
@@ -465,12 +467,24 @@ export default function InfDeclarationTab({ formData, updateForm, onBack, infId,
                   '&:hover': canSubmit ? { background: 'linear-gradient(90deg,#15803d,#16a34a)' } : {},
                 }}
               >
-                {submitting ? 'Submitting INF…' : 'Submit INF'}
+                Preview & Submit INF
               </Button>
             </span>
           </Tooltip>
         </Box>
       </Box>
+
+      <FormPreviewDialog
+        open={showFullPreview}
+        onClose={() => setShowFullPreview(false)}
+        onConfirmSubmit={() => {
+          setShowFullPreview(false);
+          handleSubmit();
+        }}
+        formData={formData}
+        formType="inf"
+        submitting={submitting}
+      />
     </Box>
   );
 }

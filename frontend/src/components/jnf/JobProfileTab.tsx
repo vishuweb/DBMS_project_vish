@@ -4,12 +4,13 @@ import { useState, useEffect } from 'react';
 import {
   Box, Grid, TextField, MenuItem, Typography, Button, Chip, Divider,
   FormControl, InputLabel, Select, ToggleButtonGroup, ToggleButton,
-  FormHelperText,
+  FormHelperText, Autocomplete
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import PdfAutoFillUploader from '@/components/shared/PdfAutoFillUploader';
+import { COUNTRIES } from '@/lib/countries';
 
 interface Props {
   formData: Record<string, unknown>;
@@ -87,6 +88,7 @@ export default function JobProfileTab({ formData, updateForm, onNext, onSaveDraf
     registration_link: formData.registration_link,
     onboarding: formData.onboarding,
     contact_email: formData.contact_email,
+    contact_phone_code: formData.contact_phone_code,
     contact_phone: formData.contact_phone,
     expected_hires: formData.expected_hires,
     min_hires: formData.min_hires,
@@ -185,12 +187,37 @@ export default function JobProfileTab({ formData, updateForm, onNext, onSaveDraf
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField fullWidth label="Contact Phone (optional)" sx={fieldSx}
-            value={(formData.contact_phone as string) || ''}
-            onChange={e => updateForm({ contact_phone: e.target.value })}
-            error={!!fieldErrors.contact_phone}
-            helperText={fieldErrors.contact_phone || ''}
-          />
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Autocomplete
+              options={COUNTRIES}
+              getOptionLabel={(option) => option.code}
+              isOptionEqualToValue={(option, value) => option.name === value.name}
+              filterOptions={(options, { inputValue }) => {
+                const q = inputValue.toLowerCase();
+                return options.filter(o => o.name.toLowerCase().includes(q) || o.code.includes(q));
+              }}
+              renderOption={(props, option) => {
+                const { key, ...rest } = props as any;
+                return (
+                  <li key={option.name} {...rest}>
+                    {option.name} ({option.code})
+                  </li>
+                );
+              }}
+              slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+              value={COUNTRIES.find(c => c.code === (formData.contact_phone_code as string)) || COUNTRIES.find(c => c.code === '+91') || null}
+              onChange={(e, newValue) => updateForm({ contact_phone_code: newValue ? newValue.code : '+91' })}
+              disableClearable
+              sx={{ minWidth: 160 }}
+              renderInput={(params) => <TextField {...params} label="Code" sx={fieldSx} />}
+            />
+            <TextField fullWidth label="Contact Phone (optional)" sx={fieldSx}
+              value={(formData.contact_phone as string) || ''}
+              onChange={e => updateForm({ contact_phone: e.target.value.replace(/\D/g, '').slice(0, 14) })}
+              error={!!fieldErrors.contact_phone}
+              helperText={fieldErrors.contact_phone || ''}
+            />
+          </Box>
         </Grid>
       </Grid>
 

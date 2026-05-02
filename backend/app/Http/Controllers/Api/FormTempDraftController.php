@@ -18,6 +18,11 @@ class FormTempDraftController extends Controller
             'form_data' => 'nullable|array',
         ]);
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $draft = FormTempDraft::updateOrCreate(
             [
                 'company_id' => $validated['company_id'],
@@ -43,6 +48,11 @@ class FormTempDraftController extends Controller
             'form_type' => 'required|in:jnf,inf',
         ]);
 
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $draft = FormTempDraft::where('company_id', $validated['company_id'])
             ->where('form_type', $validated['form_type'])
             ->first();
@@ -58,6 +68,11 @@ class FormTempDraftController extends Controller
             'company_id' => 'required|integer|exists:companies,id',
             'form_type' => 'required|in:jnf,inf',
         ]);
+
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $validated['company_id'] !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
 
         FormTempDraft::where('company_id', $validated['company_id'])
             ->where('form_type', $validated['form_type'])

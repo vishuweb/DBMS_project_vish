@@ -73,6 +73,8 @@ export default function HomePage() {
       }
       const token = res.data.token as string | undefined;
       localStorage.setItem('user', JSON.stringify({ ...user, ...(token ? { token } : {}) }));
+      // Set the auth-indicator cookie so Edge middleware won't redirect to /login
+      document.cookie = `auth_indicator=1; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax`;
       router.push('/dashboard/admin');
     } catch (err: any) {
       if (!err.response) {

@@ -15,6 +15,7 @@ import Link from 'next/link';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/dashboard/StatCard';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 const SANS = '"Inter", "Roboto", "Helvetica", "Arial", sans-serif';
 
@@ -28,18 +29,13 @@ const MOCK_STATS = {
 };
 
 export default function AdminOverviewPage() {
+  const { user } = useAuth();
   const [jnfStats, setJnfStats] = useState(MOCK_STATS);
   const [infStats, setInfStats] = useState(MOCK_STATS);
   const [alumniStats, setAlumniStats] = useState({ total: 0 });
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}') as Record<string, string>;
-      setUser(u);
-    } catch { /* ignore */ }
-
     const fetchStats = async () => {
       setLoading(true);
       try {

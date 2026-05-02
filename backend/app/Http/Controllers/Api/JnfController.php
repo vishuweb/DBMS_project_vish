@@ -56,16 +56,26 @@ class JnfController extends Controller
         return $candidate;
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $jnfs = Jnf::with('company')->latest()->get();
+        $query = Jnf::with('company')->latest();
 
-        return response()->json($jnfs);
+        $user = $request->user();
+        if (!$user->isAdmin()) {
+            $query->where('company_id', $user->company?->id);
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(StoreJnfRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
+
+        if (!$user->isAdmin()) {
+            $validated['company_id'] = $user->company?->id;
+        }
 
         // Auto-generate JNF code if not provided (must be globally unique)
         if (empty($validated['jnf_code'])) {
@@ -105,6 +115,11 @@ class JnfController extends Controller
 
     public function show(Request $request, Jnf $jnf): JsonResponse
     {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         // Lightweight payload for multi-step wizard resume — avoids eager-loading
         // child tables that may be missing in partially migrated databases.
         if ($request->boolean('wizard')) {
@@ -129,6 +144,11 @@ class JnfController extends Controller
 
     public function update(UpdateJnfRequest $request, Jnf $jnf): JsonResponse
     {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $jnf->update($request->validated());
 
         return response()->json([
@@ -143,14 +163,15 @@ class JnfController extends Controller
      */
     public function finalize(StoreJnfRequest $request, Jnf $jnf): JsonResponse
     {
-        if ((int) $request->input('company_id') !== (int) $jnf->company_id) {
+        $isAdmin = auth()->user() && auth()->user()->role === 'admin';
+        if (!$isAdmin && (int) $request->input('company_id') !== (int) $jnf->company_id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         $canFinalize = match (true) {
+            $isAdmin => true,
             $jnf->status === 'draft' => true,
             $jnf->status === 'reverted' => true,
-            $jnf->status === 'submitted' && ! $jnf->recruiter_self_edit_consumed => true,
             default => false,
         };
 
@@ -247,9 +268,9 @@ class JnfController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        if ($jnf->status === 'approved') {
+        if ($jnf->status !== 'draft') {
             return response()->json([
-                'message' => 'Approved JNFs cannot be deleted. Please contact CDC if you need changes.',
+                'message' => 'Only draft JNFs can be deleted.',
             ], 422);
         }
 

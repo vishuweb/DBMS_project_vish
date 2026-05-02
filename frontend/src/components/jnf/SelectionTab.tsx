@@ -71,10 +71,12 @@ function StageToggleRow({
           sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#7d0000' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#7d0000' } }}
         />
       </Box>
-      <Collapse in={enabled}>
-        <Divider />
-        <Box sx={{ px: 2.5, py: 2 }}>{children}</Box>
-      </Collapse>
+      {children && (
+        <Collapse in={enabled}>
+          <Divider />
+          <Box sx={{ px: 2.5, py: 2 }}>{children}</Box>
+        </Collapse>
+      )}
     </Paper>
   );
 }
@@ -214,13 +216,7 @@ export default function SelectionTab({ formData, updateForm, onNext, onBack, onS
       </StageToggleRow>
 
       {/* Resume Shortlisting */}
-      <StageToggleRow label="Resume Shortlisting" enabled={stages['Resume Shortlisting']} onToggle={() => toggleStage('Resume Shortlisting')}>
-        <TextField
-          fullWidth size="small" label="Shortlisting Basis / Criteria"
-          placeholder="e.g. CGPA > 7.0, relevant internships, projects in ML"
-          value={resumeShortlistBasis} onChange={e => setResumeShortlistBasis(e.target.value)} sx={fieldSx}
-        />
-      </StageToggleRow>
+      <StageToggleRow label="Resume Shortlisting" enabled={stages['Resume Shortlisting']} onToggle={() => toggleStage('Resume Shortlisting')} />
 
       {/* Online Test */}
       <StageToggleRow label="Online / Written Test" enabled={stages['Online / Written Test']} onToggle={() => toggleStage('Online / Written Test')}>
