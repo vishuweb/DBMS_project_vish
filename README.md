@@ -38,19 +38,19 @@ This project solves these issues by providing a **centralized, role-based web ap
 
 ---
 
-## 🚀 Key Features
+##  Key Features
 
-*   **👥 Multi-Role Workspace**: Dedicated portals for **Recruiters** (to create, manage, and clone job listings) and **Admins** (to review, approve, reject, and monitor corporate profiles).
-*   **📋 Wizard-Based Forms**: Intuitive, step-by-step forms for **JNFs** (Full-time jobs) and **INFs** (Internships) with real-time Zod-driven client validation and database-backed step persistence.
-*   **🤖 AI-Powered PDF Auto-Fill**: Recruiters can upload existing placement brochures. The system extracts raw text via `PyMuPDF` and uses a local **Ollama** model (`qwen2.5:7b`) to map raw prose into structured JSON, automatically pre-filling the wizard.
-*   **💾 Resilient Draft Engine**: A background auto-save system that stores intermediate form drafts locally and on the server, ensuring users do not lose progress on network disruptions or page refreshes.
-*   **📄 Dynamic PDF Generation**: Instantly renders submission-ready JNF/INF documents from database models to clean PDFs using backend Blade-rendered print layouts.
-*   **📊 Administrative Dashboard**: Tools for placement admins to view active company queues, write review notes, toggle approval statuses, and export database tables directly into Excel files (`.xlsx`).
-*   **🔒 OTP Verification**: Email verification via timed One-Time Passwords (OTPs) during recruiter registration and password recovery.
+*   ** Multi-Role Workspace**: Dedicated portals for **Recruiters** (to create, manage, and clone job listings) and **Admins** (to review, approve, reject, and monitor corporate profiles).
+*   ** Wizard-Based Forms**: Intuitive, step-by-step forms for **JNFs** (Full-time jobs) and **INFs** (Internships) with real-time Zod-driven client validation and database-backed step persistence.
+*   ** AI-Powered PDF Auto-Fill**: Recruiters can upload existing placement brochures. The system extracts raw text via `PyMuPDF` and uses a local **Ollama** model (`qwen2.5:7b`) to map raw prose into structured JSON, automatically pre-filling the wizard.
+*   ** Resilient Draft Engine**: A background auto-save system that stores intermediate form drafts locally and on the server, ensuring users do not lose progress on network disruptions or page refreshes.
+*   ** Dynamic PDF Generation**: Instantly renders submission-ready JNF/INF documents from database models to clean PDFs using backend Blade-rendered print layouts.
+*   ** Administrative Dashboard**: Tools for placement admins to view active company queues, write review notes, toggle approval statuses, and export database tables directly into Excel files (`.xlsx`).
+*   ** OTP Verification**: Email verification via timed One-Time Passwords (OTPs) during recruiter registration and password recovery.
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 ### Frontend (Client SPA)
 - **Framework**: Next.js 16.2 (App Router)
@@ -110,7 +110,7 @@ The portal is designed as a **completely decoupled decoupled architecture**, spl
 
 ---
 
-## 📂 Folder Structure
+##  Folder Structure
 
 The repository is organized into distinct directories for isolated development:
 
@@ -147,7 +147,7 @@ dbms-project/
 
 ---
 
-## 🔧 Installation & Local Setup
+##  Installation & Local Setup
 
 ### Prerequisites
 - **PHP** >= 8.3 & **Composer**
@@ -233,7 +233,7 @@ dbms-project/
 
 ---
 
-## 🎮 Usage & User Flows
+##  Usage & User Flows
 
 ### Recruiter Flow
 1. **Verification**: Sign up via `/register`. Check your mailbox for the 6-digit verification code.
@@ -250,7 +250,7 @@ dbms-project/
 
 ---
 
-## 🌐 API Documentation
+##  API Documentation
 
 All routes reside under `/api` prefix and return JSON payloads.
 
@@ -283,7 +283,7 @@ All routes reside under `/api` prefix and return JSON payloads.
 
 ---
 
-## 🖼️ Screenshots
+##  Screenshots
 
 > [!NOTE]
 > *Actual application screenshots will be populated upon production deployment.*
@@ -294,7 +294,7 @@ All routes reside under `/api` prefix and return JSON payloads.
 
 ---
 
-## 🛡️ Roadmap & Security Enhancements
+##  Roadmap & Security Enhancements
 
 During a comprehensive repository analysis, the following structural, performance, and security issues were identified. Below is the proposed technical roadmap to address them in future sprints:
 
@@ -320,13 +320,13 @@ During a comprehensive repository analysis, the following structural, performanc
 
 ---
 
-## 📄 License
+##  License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
-## ✉️ Contributors & Contact
+##  Contributors & Contact
 
 - **Disha Narang** (24JE0894)
 - **Mannan Golchha** (24JE0908)
