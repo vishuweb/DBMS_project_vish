@@ -287,13 +287,7 @@ All routes reside under `/api` prefix and return JSON payloads.
 
 > [!NOTE]
 > *Actual application screenshots will be populated upon production deployment.*
-
-| Recruiter Dashboard | Multi-Step Wizard Forms |
-|:---:|:---:|
-| ![Dashboard Placeholder](https://via.placeholder.com/600x350.png?text=Recruiter+Dashboard+UI) | ![Form Wizard](https://via.placeholder.com/600x350.png?text=JNF/INF+Wizard+Step+Flow) |
-
 ---
-
 ##  Roadmap & Security Enhancements
 
 During a comprehensive repository analysis, the following structural, performance, and security issues were identified. Below is the proposed technical roadmap to address them in future sprints:
@@ -319,10 +313,6 @@ During a comprehensive repository analysis, the following structural, performanc
 *   **The Solution**: Wrap the python parser inside a separate Dockerized Flask/FastAPI service or use native PHP PDF parsing packages (e.g., `smalot/pdfparser`).
 
 ---
-
-##  License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
