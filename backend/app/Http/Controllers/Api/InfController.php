@@ -18,11 +18,15 @@ use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class InfController extends Controller
 {
+    /** Fields only an admin may change via update(). */
+    private const ADMIN_ONLY_FIELDS = ['company_id', 'status', 'submitted_at', 'approved_at', 'rejection_reason', 'recruiter_self_edit_consumed'];
+
     public function __construct(
         private AuditLogService $auditLog,
         private FormApprovalMailService $formApprovalMail
@@ -153,7 +157,13 @@ class InfController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $inf->update($request->all());
+        $data = $request->all();
+        if (!$user->isAdmin()) {
+            // Ownership and workflow state are admin-controlled.
+            $data = Arr::except($data, self::ADMIN_ONLY_FIELDS);
+        }
+
+        $inf->update($data);
 
         return response()->json([
             'message' => 'INF updated successfully',
@@ -167,7 +177,7 @@ class InfController extends Controller
     public function finalize(StoreInfRequest $request, Inf $inf): JsonResponse
     {
         $isAdmin = auth()->user() && auth()->user()->role === 'admin';
-        if (!$isAdmin && (int) $request->input('company_id') !== (int) $inf->company_id) {
+        if (!$isAdmin && (int) $inf->company_id !== (int) auth()->user()->company?->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
@@ -190,6 +200,10 @@ class InfController extends Controller
         $originalData = $inf->getAttributes();
 
         $validated = $request->validated();
+        if (!$isAdmin) {
+            // A recruiter can't move a form to another company by changing company_id.
+            $validated['company_id'] = $inf->company_id;
+        }
 
         if (empty($validated['inf_code'])) {
             $validated['inf_code'] = $inf->inf_code ?: $this->nextUniqueInfCode($inf->id);
@@ -286,7 +300,8 @@ class InfController extends Controller
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        if ((int) $request->input('company_id') !== (int) $inf->company_id) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 

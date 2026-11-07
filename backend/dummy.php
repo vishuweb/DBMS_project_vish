@@ -1,1 +1,0 @@
-<?php $pythonBin = "C:\\Shivansh\\Projects\\CDC-Portal-2\\DBMS_project_vish\\venv\\Scripts\\python.exe"; $script = "C:\\Shivansh\\Projects\\CDC-Portal-2\\DBMS_project_vish\\backend\\pdf_parser\\pdf_parser.py"; $pdf = "dummy.pdf"; $cmd = "\"$pythonBin\" \"$script\" \"$pdf\" \"jnf\""; $out = shell_exec($cmd); echo "OUTPUT IS:\n"; var_dump($out);

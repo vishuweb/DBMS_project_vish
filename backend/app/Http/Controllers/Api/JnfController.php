@@ -19,12 +19,16 @@ use App\Services\AuditLogService;
 use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class JnfController extends Controller
 {
+    /** Fields only an admin may change via update(). */
+    private const ADMIN_ONLY_FIELDS = ['company_id', 'status', 'submitted_at', 'approved_at', 'rejection_reason', 'recruiter_self_edit_consumed'];
+
     public function __construct(
         private AuditLogService $auditLog,
         private FormApprovalMailService $formApprovalMail
@@ -158,7 +162,13 @@ class JnfController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $jnf->update($request->validated());
+        $data = $request->validated();
+        if (!$user->isAdmin()) {
+            // Ownership and workflow state are admin-controlled.
+            $data = Arr::except($data, self::ADMIN_ONLY_FIELDS);
+        }
+
+        $jnf->update($data);
 
         return response()->json([
             'message' => 'JNF updated successfully',
@@ -173,7 +183,7 @@ class JnfController extends Controller
     public function finalize(StoreJnfRequest $request, Jnf $jnf): JsonResponse
     {
         $isAdmin = auth()->user() && auth()->user()->role === 'admin';
-        if (!$isAdmin && (int) $request->input('company_id') !== (int) $jnf->company_id) {
+        if (!$isAdmin && (int) $jnf->company_id !== (int) auth()->user()->company?->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
@@ -196,6 +206,10 @@ class JnfController extends Controller
         $originalData = $jnf->getAttributes();
 
         $validated = $request->validated();
+        if (!$isAdmin) {
+            // A recruiter can't move a form to another company by changing company_id.
+            $validated['company_id'] = $jnf->company_id;
+        }
 
         if (empty($validated['jnf_code'])) {
             $validated['jnf_code'] = $jnf->jnf_code ?: $this->nextUniqueJnfCode($jnf->id);
@@ -293,7 +307,8 @@ class JnfController extends Controller
             'company_id' => 'required|integer|exists:companies,id',
         ]);
 
-        if ((int) $request->input('company_id') !== (int) $jnf->company_id) {
+        $user = $request->user();
+        if (!$user->isAdmin() && (int) $jnf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 

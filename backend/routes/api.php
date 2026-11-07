@@ -105,7 +105,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // ── PDF Downloads ────────────────────────────────────────────────────────
     Route::get('/pdf/jnf/{id}', [PdfController::class, 'downloadJnf']);
     Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
-    Route::get('/pdf/alumni/{id}', [PdfController::class, 'downloadAlumni']);
 
     // ── PDF Auto-Fill Parser ─────────────────────────────────────────────────
     Route::post('/parse-pdf', [PdfParseController::class, 'parse']);
@@ -137,5 +136,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Alumni applications list (admin-only)
         Route::get('/alumni/applications', [AlumniController::class, 'index']);
+        // Alumni PDFs contain applicants' personal details — admin-only
+        Route::get('/pdf/alumni/{id}', [PdfController::class, 'downloadAlumni']);
     });
 });

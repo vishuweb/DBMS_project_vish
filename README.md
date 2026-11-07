@@ -19,10 +19,9 @@ An enterprise-grade, decoupled Recruitment and Internship Portal designed for th
 6. [Installation & Local Setup](#-installation--local-setup)
 7. [Usage & User Flows](#-usage--user-flows)
 8. [API Documentation](#-api-documentation)
-9. [Screenshots](#-screenshots)
-10. [Roadmap & Security Enhancements](#-roadmap--security-enhancements)
-11. [License](#-license)
-12. [Contributors & Contact](#-contributors--contact)
+9. [Security Model](#-security-model)
+10. [Roadmap](#-roadmap)
+11. [Contributors & Contact](#-contributors--contact)
 
 ---
 
@@ -40,13 +39,13 @@ This project solves these issues by providing a **centralized, role-based web ap
 
 ##  Key Features
 
-*   ** Multi-Role Workspace**: Dedicated portals for **Recruiters** (to create, manage, and clone job listings) and **Admins** (to review, approve, reject, and monitor corporate profiles).
-*   ** Wizard-Based Forms**: Intuitive, step-by-step forms for **JNFs** (Full-time jobs) and **INFs** (Internships) with real-time Zod-driven client validation and database-backed step persistence.
-*   ** AI-Powered PDF Auto-Fill**: Recruiters can upload existing placement brochures. The system extracts raw text via `PyMuPDF` and uses a local **Ollama** model (`qwen2.5:7b`) to map raw prose into structured JSON, automatically pre-filling the wizard.
-*   ** Resilient Draft Engine**: A background auto-save system that stores intermediate form drafts locally and on the server, ensuring users do not lose progress on network disruptions or page refreshes.
-*   ** Dynamic PDF Generation**: Instantly renders submission-ready JNF/INF documents from database models to clean PDFs using backend Blade-rendered print layouts.
-*   ** Administrative Dashboard**: Tools for placement admins to view active company queues, write review notes, toggle approval statuses, and export database tables directly into Excel files (`.xlsx`).
-*   ** OTP Verification**: Email verification via timed One-Time Passwords (OTPs) during recruiter registration and password recovery.
+*   **Multi-Role Workspace**: Dedicated portals for **Recruiters** (to create, manage, and clone job listings) and **Admins** (to review, approve, reject, and monitor corporate profiles).
+*   **Wizard-Based Forms**: Intuitive, step-by-step forms for **JNFs** (Full-time jobs) and **INFs** (Internships) with real-time Zod-driven client validation and database-backed step persistence.
+*   **AI-Powered PDF Auto-Fill**: Recruiters can upload existing placement brochures. The system extracts raw text via `PyMuPDF` and uses a local **Ollama** model (`qwen2.5:7b`) to map raw prose into structured JSON, automatically pre-filling the wizard.
+*   **Resilient Draft Engine**: A background auto-save system that stores intermediate form drafts locally and on the server, ensuring users do not lose progress on network disruptions or page refreshes.
+*   **Dynamic PDF Generation**: Instantly renders submission-ready JNF/INF documents from database models to clean PDFs using backend Blade-rendered print layouts.
+*   **Administrative Dashboard**: Tools for placement admins to view active company queues, write review notes, toggle approval statuses, and export database tables directly into Excel files (`.xlsx`).
+*   **OTP Verification**: Email verification via timed One-Time Passwords (OTPs) during recruiter registration and password recovery.
 
 ---
 
@@ -62,7 +61,7 @@ This project solves these issues by providing a **centralized, role-based web ap
 
 ### Backend (REST API Server)
 - **Framework**: Laravel 13.0
-- **Language**: PHP 8.3+
+- **Language**: PHP 8.4+
 - **Database ORM**: Eloquent ORM (MySQL 8.0+)
 - **Security**: Laravel Sanctum (Token authentication framework)
 - **PDF Compiler**: `barryvdh/laravel-dompdf` (HTML-to-PDF compiler)
@@ -78,7 +77,7 @@ This project solves these issues by providing a **centralized, role-based web ap
 
 ## 🏗️ System Architecture
 
-The portal is designed as a **completely decoupled decoupled architecture**, splitting presentation from business logic and background processing:
+The portal is designed as a **fully decoupled architecture**, splitting presentation from business logic and background processing:
 
 ```
                   ┌───────────────────────────────┐
@@ -100,7 +99,7 @@ The portal is designed as a **completely decoupled decoupled architecture**, spl
     │  (Schema: cdc_db)   │       │   │ (PyMuPDF & Ollama Client)   │
     └─────────────────────┘       │   └────────────┬────────────────┘
                                   │                │
-                        SMTP SMTP │                │ HTTP API localhost
+                             SMTP │                │ HTTP API localhost
                                   │                │
                     ┌─────────────▼─┐      ┌───────▼────────────────┐
                     │  Gmail Server │      │   Local Ollama Server  │
@@ -278,41 +277,32 @@ All routes reside under `/api` prefix and return JSON payloads.
 |---|---|---|---|
 | `/admin/companies` | `GET` | Fetch all registered corporate profiles. | Admin |
 | `/admin/jnfs` | `GET` | Fetch all submitted JNFs across all companies. | Admin |
-| `/admin/jnfs/{id}` | `PUT` | Update JNF verification status (Approve/Reject). | Admin |
-| `/admin/alumni` | `GET` | Fetch applications submitted by alumni. | Admin |
+| `/admin/jnfs/{id}/status` | `PUT` | Approve, reject or revert a JNF. | Admin |
+| `/admin/jnfs/{id}/change-request` | `PUT` | Accept or decline a recruiter's change request. | Admin |
+| `/admin/audit-logs` | `GET` | Audit trail of every form change, with JSON export. | Admin |
+| `/alumni/applications` | `GET` | Fetch applications submitted by alumni. | Admin |
+| `/pdf/alumni/{id}` | `GET` | Download an alumni application as PDF. | Admin |
 
 ---
 
-##  Screenshots
+##  Security Model
 
-> [!NOTE]
-> *Actual application screenshots will be populated upon production deployment.*
----
-##  Roadmap & Security Enhancements
+Every rule below is enforced on the server; the frontend's role checks only decide what to show.
 
-During a comprehensive repository analysis, the following structural, performance, and security issues were identified. Below is the proposed technical roadmap to address them in future sprints:
-
-### 1. Tighten API Authentication (High Priority)
-*   **The Issue**: Several backend REST endpoints in `routes/api.php` currently lack route protection.
-*   **The Solution**: Wrap all recruiter and admin endpoints with Laravel Sanctum's route middleware (`middleware('auth:sanctum')`). Ensure the Axios interceptor (`lib/api.ts`) properly passes bearer tokens in API calls.
-
-### 2. Move Admin Guards to Server-Side (High Priority)
-*   **The Issue**: Access control for administrative dashboards is enforced solely on the frontend. A malicious user can bypass this by editing local storage role flags.
-*   **The Solution**: Introduce a Laravel route middleware `EnsureRole` that checks `auth()->user()->role === 'admin'` on the server, returning a `403 Forbidden` response for unauthorized requests.
-
-### 3. Introduce Background Email Queuing (Medium Priority)
-*   **The Issue**: Emails are sent synchronously (`QUEUE_CONNECTION=sync`), causing HTTP requests to block for 2-5 seconds during Gmail SMTP handshakes.
-*   **The Solution**: Configure database-driven job queues (`QUEUE_CONNECTION=database`) and transition email triggers from `Mail::send()` to `Mail::queue()` to avoid server blocking.
-
-### 4. Database Pagination (Medium Priority)
-*   **The Issue**: Administrative listing endpoints use Eloquent's `get()` to query all company profiles, resulting in high server memory usage as data scales.
-*   **The Solution**: Refactor controller queries to use Laravel's standard `.paginate(20)` method.
-
-### 5. Safe PDF Parsing Isolation (Minor Priority)
-*   **The Issue**: The Python parser script runs through PHP's `shell_exec()`, which is often disabled in production hosts.
-*   **The Solution**: Wrap the python parser inside a separate Dockerized Flask/FastAPI service or use native PHP PDF parsing packages (e.g., `smalot/pdfparser`).
+*   **Authentication**: All recruiter and admin endpoints sit behind Laravel Sanctum (`auth:sanctum`). Only login, OTP registration, password reset and the public alumni form are open.
+*   **Role-based access**: Admin routes go through the `EnsureRole` middleware (`role:admin`), which returns `403` for anyone else, whatever the client claims.
+*   **Company ownership**: A recruiter can only read, edit, finalize, duplicate, delete or download forms that belong to their own company. Ownership is checked against the logged-in user's company, never against a `company_id` sent in the request.
+*   **Admin-controlled fields**: Recruiters can't set `status`, `approved_at`, `rejection_reason` or `company_id` on a form, so a form can only be approved, or moved to another company, by an admin.
+*   **Audit trail**: Every change to a submitted form is written to `audit_logs`, and the affected party is notified by email.
 
 ---
+
+##  Roadmap
+
+1.  **Queue outgoing email**: Mail is sent synchronously today; moving to `QUEUE_CONNECTION=database` with `Mail::queue()` would stop SMTP from blocking requests.
+2.  **Paginate admin listings**: Admin list endpoints use `get()`; switching to `paginate()` keeps memory flat as the number of companies grows.
+3.  **Isolate the PDF parser**: The Python parser runs through `shell_exec()`; a small FastAPI service in its own container would be safer and easier to host.
+4.  **Feature tests**: Cover the ownership and role rules above with PHPUnit feature tests.
 
 ---
 

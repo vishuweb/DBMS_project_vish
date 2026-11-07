@@ -4,3 +4,10 @@ build
 .next
 out
 coverage
+
+# Local env and Python artifacts
+.env
+.env.local
+__pycache__/
+*.pyc
+venv/
