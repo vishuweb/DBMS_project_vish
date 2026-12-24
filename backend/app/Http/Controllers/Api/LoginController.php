@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
@@ -19,23 +20,14 @@ class LoginController extends Controller
             'portal' => 'required|in:recruiter,admin',
         ]);
 
-        $email = strtolower(trim((string) $request->email));
         $portal = $request->input('portal');
+        $user = User::whereEmail($request->input('email'))->with('company')->first();
 
-        $user = User::query()
-            ->whereRaw('LOWER(email) = ?', [$email])
-            ->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'No account found for this email.',
-            ], 404);
-        }
-
-        if (!Hash::check($request->password, $user->getAuthPassword())) {
-            return response()->json([
-                'message' => 'Incorrect password.',
-            ], 401);
+        // Give the same answer, after the same amount of work, whether the email or
+        // the password was wrong. Otherwise this form would reveal who has an account.
+        $passwordHash = $user?->getAuthPassword() ?? Hash::make(Str::random());
+        if (! Hash::check($request->input('password'), $passwordHash) || ! $user) {
+            return response()->json(['message' => 'Incorrect email or password.'], 401);
         }
 
         // Enforce separate login surfaces: admins cannot use recruiter login, recruiters cannot use admin login.
@@ -50,8 +42,6 @@ class LoginController extends Controller
                 'message' => 'Administrator accounts must sign in via Admin on the homepage (not recruiter login).',
             ], 403);
         }
-
-        $user->load('company');
 
         // Revoke existing tokens for this user to enforce single-session
         $user->tokens()->delete();

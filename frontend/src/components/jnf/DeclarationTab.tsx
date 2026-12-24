@@ -178,7 +178,6 @@ export default function DeclarationTab({ formData, updateForm, onBack, jnfId, on
       currency_type:       (fd.salary as { currency?: string } | undefined)?.currency ?? 'INR (₹)',
       bond_details:        fd.bond_details ?? null,
       additional_details:  fd.additional_info ?? null,
-      status:              'submitted',
       eligibility:         eligibilityPayload,
       allowed_genders:     [fd.gender_filter ?? 'All'],
       allowed_programs:    Array.isArray(fd.allowed_programs) ? fd.allowed_programs : [],

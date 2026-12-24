@@ -5,129 +5,90 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanyContact;
-use App\Models\EmailVerificationOtp;
 use App\Models\RegistrationDraft;
 use App\Models\User;
+use App\Services\EmailOtpService;
 use App\Services\GlobalMailService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class RegistrationController extends Controller
 {
+    private const DRAFT_DAYS = 7;
 
-    public function sendOtp(Request $request, GlobalMailService $mailService)
+    public function __construct(private EmailOtpService $otps) {}
+
+    /** The answer is the same whether or not the email is already registered. */
+    public function sendOtp(Request $request, GlobalMailService $mailService): JsonResponse
     {
-        $validated = $request->validate([
-            'email' => 'required|email',
-        ]);
+        $validated = $request->validate(['email' => 'required|email']);
+        $email = EmailOtpService::normalizeEmail($validated['email']);
 
-        $existingUser = User::where('email', $validated['email'])->first();
-
-        if ($existingUser) {
-            return response()->json([
-                'message' => 'Account already exists with this email.',
-            ], 422);
+        if (User::whereEmail($email)->exists()) {
+            $mailService->send(
+                $email,
+                'You already have an account',
+                'Someone tried to register on the CDC portal with this email, but it already has an account. '
+                    .'Please sign in, or use "Forgot password" if you cannot.'
+            );
+        } else {
+            $code = $this->otps->issue($email, EmailOtpService::REGISTRATION);
+            $mailService->send($email, 'Your JNF Portal OTP', "Your OTP is {$code}. It expires in 5 minutes.");
         }
 
-        $otp = (string) random_int(100000, 999999);
-
-        EmailVerificationOtp::where('email', $validated['email'])->delete();
-
-        EmailVerificationOtp::create([
-            'email' => $validated['email'],
-            'otp_hash' => Hash::make($otp),
-            'expires_at' => now()->addMinutes(5),
-            'attempts' => 0,
-        ]);
-
-        $mailService->send(
-            $validated['email'],
-            'Your JNF Portal OTP',
-            "Your OTP is {$otp}. It expires in 5 minutes."
-        );
-
-        return response()->json([
-            'message' => 'OTP sent successfully to your email.',
-        ]);
+        return response()->json(['message' => 'We have sent an email to this address. Please check your inbox.']);
     }
 
-
-
-    public function verifyOtp(Request $request)
+    /** Returns the proof token needed for the next steps, and any saved draft. */
+    public function verifyOtp(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'email' => 'required|email',
             'otp' => 'required|string',
         ]);
 
-        $otpRow = EmailVerificationOtp::where('email', $validated['email'])
-            ->latest()
-            ->first();
-
-        if (!$otpRow) {
-            return response()->json([
-                'message' => 'OTP not found. Please request a new OTP.',
-            ], 422);
+        $proof = $this->otps->verify($validated['email'], EmailOtpService::REGISTRATION, $validated['otp']);
+        if (! $proof) {
+            return response()->json(['message' => 'Invalid or expired OTP. Request a new one if this keeps happening.'], 422);
         }
 
-        if ($otpRow->verified_at) {
-            return response()->json([
-                'message' => 'Email already verified.',
-            ]);
-        }
-
-        if (now()->greaterThan($otpRow->expires_at)) {
-            return response()->json([
-                'message' => 'OTP has expired. Please request a new OTP.',
-            ], 422);
-        }
-
-        if (!Hash::check($validated['otp'], $otpRow->otp_hash)) {
-            $otpRow->increment('attempts');
-
-            return response()->json([
-                'message' => 'Invalid OTP.',
-            ], 422);
-        }
-
-        $otpRow->update([
-            'verified_at' => now(),
+        $email = EmailOtpService::normalizeEmail($validated['email']);
+        RegistrationDraft::where('email', $email)->where('expires_at', '<=', now())->delete();
+        $draft = RegistrationDraft::firstOrCreate(['email' => $email], [
+            'current_step' => 1,
+            'email_verified' => true,
+            'form_data' => [],
+            'expires_at' => now()->addDays(self::DRAFT_DAYS),
         ]);
-
-        $draft = RegistrationDraft::updateOrCreate(
-            ['email' => $validated['email']],
-            [
-                'current_step' => 1,
-                'email_verified' => true,
-                'form_data' => [],
-                'expires_at' => now()->addDays(7),
-            ]
-        );
 
         return response()->json([
             'message' => 'Email verified successfully.',
-            'draft_id' => $draft->id,
+            'verification_token' => $proof,
+            'draft' => $draft->only(['id', 'current_step', 'form_data']),
         ]);
     }
 
-    public function saveDraft(Request $request)
+    public function saveDraft(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'draft_id' => 'nullable',
             'email' => 'required|email',
+            'verification_token' => 'required|string',
             'current_step' => 'required|integer|min:0|max:4',
             'form_data' => 'nullable|array',
-            'email_verified' => 'required|boolean',
         ]);
 
+        if (! $this->otps->hasProof($validated['email'], EmailOtpService::REGISTRATION, $validated['verification_token'])) {
+            return $this->notVerified();
+        }
+
         $draft = RegistrationDraft::updateOrCreate(
-            ['email' => $validated['email']],
+            ['email' => EmailOtpService::normalizeEmail($validated['email'])],
             [
                 'current_step' => $validated['current_step'],
-                'email_verified' => $validated['email_verified'],
-                'form_data' => $validated['form_data'] ?? [],
-                'expires_at' => now()->addDays(7),
+                'email_verified' => true,
+                'form_data' => RegistrationDraft::withoutSecrets($validated['form_data'] ?? []),
+                'expires_at' => now()->addDays(self::DRAFT_DAYS),
             ]
         );
 
@@ -137,24 +98,27 @@ class RegistrationController extends Controller
         ]);
     }
 
-    public function getDraft(Request $request)
+    private function notVerified(): JsonResponse
     {
-        $validated = $request->validate([
-            'email' => 'required|email',
-        ]);
-
-        $draft = RegistrationDraft::where('email', $validated['email'])->first();
-
-        return response()->json([
-            'draft' => $draft,
-        ]);
+        return response()->json(['message' => 'Please verify your email with an OTP first.'], 422);
     }
 
-    public function submit(Request $request, GlobalMailService $mailService)
+    public function submit(Request $request, GlobalMailService $mailService): JsonResponse
     {
+        // Check the proof first, so validation errors never reveal who has an account.
+        $identity = $request->validate([
+            'company_email' => 'required|email',
+            'verification_token' => 'required|string',
+        ]);
+        $email = EmailOtpService::normalizeEmail($identity['company_email']);
+        $proof = $identity['verification_token'];
+        if (! $this->otps->hasProof($email, EmailOtpService::REGISTRATION, $proof)) {
+            return $this->notVerified();
+        }
+        $request->merge(['company_email' => $email]);
+
         $validated = $request->validate([
             'company_email' => 'required|email|unique:users,email',
-            'email_verified' => 'required',
             'recruiter_name' => 'required|string|max:255',
             'recruiter_designation' => 'required|string|max:255',
             'recruiter_phone' => ['required', 'regex:/^\+\d{1,4}\s?\d{6,14}$/'],
@@ -202,36 +166,31 @@ class RegistrationController extends Controller
             'poc2_landline' => 'nullable|string|max:20',
         ]);
 
-        $otpRow = EmailVerificationOtp::where('email', $validated['company_email'])
-            ->whereNotNull('verified_at')
-            ->latest()
-            ->first();
-
-        if (!$otpRow) {
-            return response()->json([
-                'message' => 'Email is not verified.',
-            ], 422);
-        }
-
         DB::beginTransaction();
 
         try {
+            if (! $this->otps->consumeProof($email, EmailOtpService::REGISTRATION, $proof)) {
+                DB::rollBack();
+
+                return $this->notVerified();
+            }
+
             $logoPath = null;
 
             if ($request->hasFile('logo')) {
                 $logoPath = $request->file('logo')->store('company-logos', 'public');
             }
 
-            $user = User::create([
+            $user = new User([
                 'name' => $validated['recruiter_name'],
                 'email' => $validated['company_email'],
-                'password' => Hash::make($validated['password']),
-                'role' => 'recruiter',
+                'password' => $validated['password'],
                 'designation' => $validated['recruiter_designation'],
                 'phone' => $validated['recruiter_phone'],
                 'alt_phone' => $validated['recruiter_alt_phone'] ?? null,
-                'email_verified_at' => now(),
             ]);
+            // Not mass assignable on purpose: a request must never set these.
+            $user->forceFill(['role' => 'recruiter', 'email_verified_at' => now()])->save();
 
             $company = Company::create([
                 'user_id' => $user->id,
@@ -292,33 +251,32 @@ class RegistrationController extends Controller
             }
 
             RegistrationDraft::where('email', $validated['company_email'])->delete();
-            EmailVerificationOtp::where('email', $validated['company_email'])->delete();
 
             DB::commit();
-
-            $mailService->send(
-                $validated['company_email'],
-                'Registration Successful',
-                "Your recruiter registration has been completed successfully."
-            );
-
-            // Auto-login: load company and return user context
-            $user->load('company');
-
-            return response()->json([
-                'message' => 'Registration successful',
-                'user'    => array_merge($user->toArray(), [
-                    'company_id'   => $user->company?->id,
-                    'company_name' => $user->company?->company_name,
-                ]),
-            ], 201);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
 
-            return response()->json([
-                'message' => 'Registration failed',
-                'error' => $e->getMessage(),
-            ], 500);
+            return response()->json(['message' => 'Registration failed. Please try again.'], 500);
         }
+
+        // The account exists now, so a mail failure must not look like a failed registration.
+        rescue(fn () => $mailService->send(
+            $email,
+            'Registration Successful',
+            'Your recruiter registration has been completed successfully.'
+        ));
+
+        // Sign the new recruiter in.
+        $user->load('company');
+
+        return response()->json([
+            'message' => 'Registration successful',
+            'token'   => $user->createToken('spa-login')->plainTextToken,
+            'user'    => array_merge($user->toArray(), [
+                'company_id'   => $user->company?->id,
+                'company_name' => $user->company?->company_name,
+            ]),
+        ], 201);
     }
 }

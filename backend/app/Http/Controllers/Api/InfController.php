@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInfRequest;
+use App\Http\Requests\UpdateInfRequest;
 use App\Models\Company;
 use App\Models\Inf;
 use App\Models\InfAllowedGender;
@@ -18,14 +19,13 @@ use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class InfController extends Controller
 {
-    /** Fields only an admin may change via update(). */
-    private const ADMIN_ONLY_FIELDS = ['company_id', 'status', 'submitted_at', 'approved_at', 'rejection_reason', 'recruiter_self_edit_consumed'];
+    /** While a form is in one of these states, its recruiter may still change it. */
+    private const RECRUITER_EDITABLE = ['draft', 'reverted'];
 
     public function __construct(
         private AuditLogService $auditLog,
@@ -90,8 +90,8 @@ class InfController extends Controller
             $validated['inf_code'] = $this->nextUniqueInfCode();
         }
 
-        $validated['status'] = $validated['status'] ?? 'submitted';
-        $validated['submitted_at'] = $validated['submitted_at'] ?? now();
+        $validated['status'] = 'submitted';
+        $validated['submitted_at'] = now();
 
         DB::beginTransaction();
         try {
@@ -119,7 +119,6 @@ class InfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to create INF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -150,17 +149,21 @@ class InfController extends Controller
         return response()->json($inf);
     }
 
-    public function update(Request $request, Inf $inf): JsonResponse
+    public function update(UpdateInfRequest $request, Inf $inf): JsonResponse
     {
         $user = $request->user();
         if (!$user->isAdmin() && (int) $inf->company_id !== (int) $user->company?->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $data = $request->all();
+        if (!$user->isAdmin() && !in_array($inf->status, self::RECRUITER_EDITABLE, true)) {
+            return response()->json(['message' => 'This INF has been submitted. Request changes to edit it.'], 422);
+        }
+
+        $data = $request->validated();
         if (!$user->isAdmin()) {
-            // Ownership and workflow state are admin-controlled.
-            $data = Arr::except($data, self::ADMIN_ONLY_FIELDS);
+            // Only an admin can move a form to another company.
+            unset($data['company_id']);
         }
 
         $inf->update($data);
@@ -286,7 +289,6 @@ class InfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to submit INF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -326,7 +328,6 @@ class InfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to delete INF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -398,7 +399,6 @@ class InfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to submit change request',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }

@@ -11,9 +11,12 @@ class EmailVerificationOtp extends Model
 
     protected $fillable = [
         'email',
+        'purpose',
         'otp_hash',
         'expires_at',
         'verified_at',
+        'proof_hash',
+        'proof_expires_at',
         'attempts',
     ];
 
@@ -22,6 +25,7 @@ class EmailVerificationOtp extends Model
         return [
             'expires_at' => 'datetime',
             'verified_at' => 'datetime',
+            'proof_expires_at' => 'datetime',
         ];
     }
 }

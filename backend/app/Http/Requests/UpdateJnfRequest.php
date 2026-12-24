@@ -16,6 +16,8 @@ class UpdateJnfRequest extends FormRequest
     {
         $jnfId = $this->route('jnf');
 
+        // Workflow fields (status, approval, review notes) are left out on purpose:
+        // only the submit, change-request and admin endpoints may set them.
         return [
             'company_id' => 'sometimes|exists:companies,id',
             'jnf_code' => [
@@ -46,12 +48,6 @@ class UpdateJnfRequest extends FormRequest
             'bond_structure_pdf_path' => 'nullable|string|max:255',
             'bond_structure_pdf_original_name' => 'nullable|string|max:255',
             'additional_details' => 'nullable|string',
-            'status' => 'nullable|string|max:50',
-            'submitted_at' => 'nullable|date',
-            'approved_at' => 'nullable|date',
-            'approved_by' => 'nullable|exists:users,id',
-            'rejection_reason' => 'nullable|string',
-            'admin_notes' => 'nullable|string',
         ];
     }
 }

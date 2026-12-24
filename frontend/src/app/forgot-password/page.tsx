@@ -37,6 +37,7 @@ export default function ForgotPasswordPage() {
   const router = useRouter();
 
   const [step, setStep] = useState(0);
+  const [verificationToken, setVerificationToken] = useState('');
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState('');
@@ -127,6 +128,7 @@ export default function ForgotPasswordPage() {
         otp: form.otp,
       });
 
+      setVerificationToken(response.data.verification_token);
       setSuccess(response.data.message || 'OTP verified successfully');
       setStep(2);
     } catch (error: any) {
@@ -182,6 +184,7 @@ export default function ForgotPasswordPage() {
 
       const response = await api.post('/auth/forgot-password/reset-password', {
         email: form.email,
+        verification_token: verificationToken,
         password: form.password,
         password_confirmation: form.password_confirmation,
       });

@@ -250,13 +250,13 @@ class AdminController extends Controller
                 'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
                 'approved_at'      => $newStatus === 'approved' ? now() : null,
-                'approved_by'      => $newStatus === 'approved' ? (auth()->id() ?? 1) : null,
+                'approved_by'      => $newStatus === 'approved' ? auth()->id() : null,
                 'recruiter_self_edit_consumed' => $newStatus === 'reverted' ? false : $jnf->recruiter_self_edit_consumed,
             ]);
 
             ApprovalHistory::create([
                 'jnf_id'              => $jnf->id,
-                'action_by_user_id'   => auth()->id() ?? 1,
+                'action_by_user_id'   => auth()->id(),
                 'old_status'          => $oldStatus,
                 'new_status'          => $newStatus,
                 'remarks'             => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
@@ -330,7 +330,8 @@ class AdminController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Failed to update status', 'details' => $e->getMessage()], 500);
+            report($e);
+            return response()->json(['message' => 'Failed to update status'], 500);
         }
     }
 
@@ -365,13 +366,13 @@ class AdminController extends Controller
                 'admin_notes'      => $validated['admin_notes'] ?? null,
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
                 'approved_at'      => $newStatus === 'approved' ? now() : null,
-                'approved_by'      => $newStatus === 'approved' ? (auth()->id() ?? 1) : null,
+                'approved_by'      => $newStatus === 'approved' ? auth()->id() : null,
                 'recruiter_self_edit_consumed' => $newStatus === 'reverted' ? false : $inf->recruiter_self_edit_consumed,
             ]);
 
             InfApprovalHistory::create([
                 'inf_id'            => $inf->id,
-                'action_by_user_id' => auth()->id() ?? 1,
+                'action_by_user_id' => auth()->id(),
                 'old_status'        => $oldStatus,
                 'new_status'        => $newStatus,
                 'remarks'           => $validated['admin_notes'] ?? ($validated['rejection_reason'] ?? 'Status updated to ' . $newStatus),
@@ -445,7 +446,8 @@ class AdminController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Failed to update status', 'details' => $e->getMessage()], 500);
+            report($e);
+            return response()->json(['message' => 'Failed to update status'], 500);
         }
     }
     /**
@@ -498,7 +500,7 @@ class AdminController extends Controller
 
             ApprovalHistory::create([
                 'jnf_id' => $jnf->id,
-                'action_by_user_id' => auth()->id() ?? 1,
+                'action_by_user_id' => auth()->id(),
                 'old_status' => $oldStatus,
                 'new_status' => $newStatus,
                 'remarks' => $remarks,
@@ -533,7 +535,8 @@ class AdminController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Failed to handle change request', 'details' => $e->getMessage()], 500);
+            report($e);
+            return response()->json(['message' => 'Failed to handle change request'], 500);
         }
     }
 
@@ -585,7 +588,7 @@ class AdminController extends Controller
 
             InfApprovalHistory::create([
                 'inf_id' => $inf->id,
-                'action_by_user_id' => auth()->id() ?? 1,
+                'action_by_user_id' => auth()->id(),
                 'old_status' => $oldStatus,
                 'new_status' => $newStatus,
                 'remarks' => $remarks,
@@ -620,7 +623,8 @@ class AdminController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Failed to handle change request', 'details' => $e->getMessage()], 500);
+            report($e);
+            return response()->json(['message' => 'Failed to handle change request'], 500);
         }
     }
 }

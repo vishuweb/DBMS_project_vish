@@ -16,4 +16,4 @@ npm run dev                  # http://localhost:3000
 - `src/app/dashboard/admin`: admin pages (review queues, companies, alumni)
 - `src/components/jnf`, `src/components/inf`: tabs of the multi-step form wizards
 - `src/lib/api.ts`: Axios client that attaches the Sanctum token
-- `src/lib/*StepSchemas.ts`: Zod validation for each wizard step
+- `src/lib/*StepSchemas.ts`: validation for each wizard step

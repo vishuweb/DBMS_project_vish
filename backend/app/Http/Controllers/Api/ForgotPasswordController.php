@@ -3,136 +3,80 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\EmailVerificationOtp;
 use App\Models\User;
+use App\Services\EmailOtpService;
 use App\Services\GlobalMailService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class ForgotPasswordController extends Controller
 {
-    public function sendOtp(Request $request, GlobalMailService $mailService)
+    public function __construct(private EmailOtpService $otps) {}
+
+    /** The answer is the same whether or not the account exists. */
+    public function sendOtp(Request $request, GlobalMailService $mailService): JsonResponse
     {
-        $validated = $request->validate([
-            'email' => 'required|email',
-        ]);
+        $validated = $request->validate(['email' => 'required|email']);
 
-        $user = User::where('email', $validated['email'])->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'No account found with this email.',
-            ], 404);
+        $user = User::whereEmail($validated['email'])->first();
+        if ($user) {
+            $code = $this->otps->issue($user->email, EmailOtpService::PASSWORD_RESET);
+            $mailService->send(
+                $user->email,
+                'Your Password Reset OTP',
+                "Your OTP is {$code}. It expires in 5 minutes."
+            );
         }
 
-        $otp = (string) random_int(100000, 999999);
-
-        EmailVerificationOtp::where('email', $validated['email'])->delete();
-
-        EmailVerificationOtp::create([
-            'email' => $validated['email'],
-            'otp_hash' => Hash::make($otp),
-            'expires_at' => now()->addMinutes(5),
-            'attempts' => 0,
-        ]);
-
-        $mailService->send(
-            $validated['email'],
-            'Your Password Reset OTP',
-            "Your OTP is {$otp}. It expires in 5 minutes."
-        );
-
         return response()->json([
-            'message' => 'OTP sent successfully to your email.',
+            'message' => 'If an account uses this email, an OTP has been sent to it.',
         ]);
     }
 
-    public function verifyOtp(Request $request)
+    public function verifyOtp(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'email' => 'required|email',
             'otp' => 'required|string',
         ]);
 
-        $otpRow = EmailVerificationOtp::where('email', $validated['email'])
-            ->latest()
-            ->first();
-
-        if (!$otpRow) {
-            return response()->json([
-                'message' => 'OTP not found. Please request a new OTP.',
-            ], 422);
+        $proof = $this->otps->verify($validated['email'], EmailOtpService::PASSWORD_RESET, $validated['otp']);
+        if (! $proof) {
+            return response()->json(['message' => 'Invalid or expired OTP. Request a new one if this keeps happening.'], 422);
         }
-
-        if ($otpRow->verified_at) {
-            return response()->json([
-                'message' => 'OTP already verified.',
-            ]);
-        }
-
-        if (now()->greaterThan($otpRow->expires_at)) {
-            return response()->json([
-                'message' => 'OTP has expired. Please request a new OTP.',
-            ], 422);
-        }
-
-        if (!Hash::check($validated['otp'], $otpRow->otp_hash)) {
-            $otpRow->increment('attempts');
-
-            return response()->json([
-                'message' => 'Invalid OTP.',
-            ], 422);
-        }
-
-        $otpRow->update([
-            'verified_at' => now(),
-        ]);
 
         return response()->json([
             'message' => 'OTP verified successfully.',
+            'verification_token' => $proof,
         ]);
     }
 
-    public function resetPassword(Request $request)
+    public function resetPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'email' => 'required|email',
-            'password' => 'required|min:8|confirmed',
+            'verification_token' => 'required|string',
+            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/', 'confirmed'],
         ]);
 
-        $otpRow = EmailVerificationOtp::where('email', $validated['email'])
-            ->whereNotNull('verified_at')
-            ->latest()
-            ->first();
+        $reset = DB::transaction(function () use ($validated) {
+            if (! $this->otps->consumeProof($validated['email'], EmailOtpService::PASSWORD_RESET, $validated['verification_token'])) {
+                return false;
+            }
 
-        if (!$otpRow) {
-            return response()->json([
-                'message' => 'OTP verification required.',
-            ], 422);
+            $user = User::whereEmail($validated['email'])->firstOrFail();
+            $user->update(['password' => $validated['password']]);
+            // Sign out everywhere, in case the old password was stolen.
+            $user->tokens()->delete();
+
+            return true;
+        });
+
+        if (! $reset) {
+            return response()->json(['message' => 'Your verification has expired. Please request a new OTP.'], 422);
         }
 
-        if (now()->greaterThan($otpRow->expires_at)) {
-            return response()->json([
-                'message' => 'OTP has expired. Please request a new OTP.',
-            ], 422);
-        }
-
-        $user = User::where('email', $validated['email'])->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'User not found.',
-            ], 404);
-        }
-
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        EmailVerificationOtp::where('email', $validated['email'])->delete();
-
-        return response()->json([
-            'message' => 'Password reset successfully.',
-        ]);
+        return response()->json(['message' => 'Password reset successfully.']);
     }
 }

@@ -17,6 +17,14 @@ class RegistrationDraft extends Model
         'expires_at',
     ];
 
+    /** Never keep these in a draft, whatever the browser sends. */
+    private const SECRET_FIELDS = ['password', 'password_confirmation', 'otp', 'verification_token'];
+
+    public static function withoutSecrets(array $formData): array
+    {
+        return array_diff_key($formData, array_flip(self::SECRET_FIELDS));
+    }
+
     protected function casts(): array
     {
         return [

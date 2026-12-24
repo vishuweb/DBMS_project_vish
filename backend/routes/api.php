@@ -24,25 +24,24 @@ use App\Http\Controllers\Api\AuditLogController;
 // ╚════════════════════════════════════════════════════════════════════════════╝
 
 // Authentication
-Route::post('/auth/login', [LoginController::class, 'login']);
+Route::post('/auth/login', [LoginController::class, 'login'])->middleware('throttle:login');
 
 Route::prefix('auth/forgot-password')->group(function () {
-    Route::post('/send-otp', [ForgotPasswordController::class, 'sendOtp']);
-    Route::post('/verify-otp', [ForgotPasswordController::class, 'verifyOtp']);
-    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword']);
+    Route::post('/send-otp', [ForgotPasswordController::class, 'sendOtp'])->middleware('throttle:otp-send');
+    Route::post('/verify-otp', [ForgotPasswordController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
+    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword'])->middleware('throttle:otp-verify');
 });
 
 // Registration (recruiter self-signup)
 Route::prefix('registration')->group(function () {
-    Route::post('/send-otp', [RegistrationController::class, 'sendOtp']);
-    Route::post('/verify-otp', [RegistrationController::class, 'verifyOtp']);
-    Route::post('/save-draft', [RegistrationController::class, 'saveDraft']);
-    Route::get('/draft', [RegistrationController::class, 'getDraft']);
-    Route::post('/submit', [RegistrationController::class, 'submit']);
+    Route::post('/send-otp', [RegistrationController::class, 'sendOtp'])->middleware('throttle:otp-send');
+    Route::post('/verify-otp', [RegistrationController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
+    Route::post('/save-draft', [RegistrationController::class, 'saveDraft'])->middleware('throttle:60,1');
+    Route::post('/submit', [RegistrationController::class, 'submit'])->middleware('throttle:10,1');
 });
 
 // Alumni application (public submission)
-Route::post('/alumni/apply', [AlumniController::class, 'store']);
+Route::post('/alumni/apply', [AlumniController::class, 'store'])->middleware('throttle:10,1');
 
 
 // ╔════════════════════════════════════════════════════════════════════════════╗
@@ -107,7 +106,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pdf/inf/{id}', [PdfController::class, 'downloadInf']);
 
     // ── PDF Auto-Fill Parser ─────────────────────────────────────────────────
-    Route::post('/parse-pdf', [PdfParseController::class, 'parse']);
+    Route::post('/parse-pdf', [PdfParseController::class, 'parse'])->middleware('throttle:10,1');
 
 
     // ╔════════════════════════════════════════════════════════════════════════╗

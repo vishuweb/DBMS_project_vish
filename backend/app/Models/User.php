@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\EmailOtpService;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -33,6 +35,12 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** MySQL ignores case in emails and SQLite does not, so compare in lower case. */
+    public function scopeWhereEmail(Builder $query, string $email): void
+    {
+        $query->whereRaw('LOWER(email) = ?', [EmailOtpService::normalizeEmail($email)]);
     }
 
     public function company()

@@ -1,322 +1,191 @@
-# 🎓 Career Development Centre (CDC) Portal
+# CDC Recruitment Portal
 
-[![Laravel](https://img.shields.io/badge/Laravel-13.0-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Ollama](https://img.shields.io/badge/Ollama-AI_Parser-OT3?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.com)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
+A web portal for a university placement office. Recruiters register their company and submit job (JNF) and internship (INF) notification forms; the placement team reviews, approves, rejects or returns them.
 
-An enterprise-grade, decoupled Recruitment and Internship Portal designed for the **Career Development Centre (CDC) at IIT (ISM) Dhanbad**. This platform streamlines interaction between recruiters and the placement administration, enabling interactive job/internship form submissions, real-time validations, automated PDF generation, and an **LLM-powered PDF parsing pipeline** for automated form autofill.
+Built by six students as the Database Management Systems course project (Group 6) at IIT (ISM) Dhanbad, for the workflow of its Career Development Centre (CDC). It is a course project, not an official CDC service.
 
----
+[![CI](https://github.com/vishuweb/DBMS_project_vish/actions/workflows/ci.yml/badge.svg)](https://github.com/vishuweb/DBMS_project_vish/actions/workflows/ci.yml)
 
-## 📌 Table of Contents
-1. [Problem Statement](#-problem-statement)
-2. [Key Features](#-key-features)
-3. [Tech Stack](#-tech-stack)
-4. [System Architecture](#-system-architecture)
-5. [Folder Structure](#-folder-structure)
-6. [Installation & Local Setup](#-installation--local-setup)
-7. [Usage & User Flows](#-usage--user-flows)
-8. [API Documentation](#-api-documentation)
-9. [Security Model](#-security-model)
-10. [Roadmap](#-roadmap)
-11. [Contributors & Contact](#-contributors--contact)
+## What it does
 
----
+**Recruiters**
+- Register with an emailed one-time code, then fill in company and contact details. The form is saved as a draft along the way, without the password.
+- Create JNFs and INFs in a multi-step wizard with saved drafts, duplicate earlier forms, and download them as PDFs.
+- Optionally upload a PDF brochure to pre-fill the wizard, using a language model that runs locally through Ollama.
+- Ask for changes after submitting. A submitted form is otherwise locked.
 
-## 🔍 Problem Statement
+**Administrators**
+- Review submitted forms, approve, reject or return them with notes, and answer change requests.
+- See an audit log of form changes, and export it as JSON.
+- Export company details to Excel, and view alumni applications.
 
-University placement offices handle hundreds of **Job Notification Forms (JNFs)** and **Internship Notification Forms (INFs)** from diverse organizations annually. Traditional workflows involve tedious manual entry, offline PDF exchanges, email verification delays, and fragmented spreadsheet tracking. 
+## How it works
 
-This project solves these issues by providing a **centralized, role-based web application** that:
-- Accelerates job postings through structured, multi-step wizards.
-- Automates data capture from corporate recruitment brochures using a local LLM parser.
-- Coordinates approval workflows between recruiters and placement administrators.
-- Exports formatted company rosters instantly for campus-wide coordination.
-
----
-
-##  Key Features
-
-*   **Multi-Role Workspace**: Dedicated portals for **Recruiters** (to create, manage, and clone job listings) and **Admins** (to review, approve, reject, and monitor corporate profiles).
-*   **Wizard-Based Forms**: Intuitive, step-by-step forms for **JNFs** (Full-time jobs) and **INFs** (Internships) with real-time Zod-driven client validation and database-backed step persistence.
-*   **AI-Powered PDF Auto-Fill**: Recruiters can upload existing placement brochures. The system extracts raw text via `PyMuPDF` and uses a local **Ollama** model (`qwen2.5:7b`) to map raw prose into structured JSON, automatically pre-filling the wizard.
-*   **Resilient Draft Engine**: A background auto-save system that stores intermediate form drafts locally and on the server, ensuring users do not lose progress on network disruptions or page refreshes.
-*   **Dynamic PDF Generation**: Instantly renders submission-ready JNF/INF documents from database models to clean PDFs using backend Blade-rendered print layouts.
-*   **Administrative Dashboard**: Tools for placement admins to view active company queues, write review notes, toggle approval statuses, and export database tables directly into Excel files (`.xlsx`).
-*   **OTP Verification**: Email verification via timed One-Time Passwords (OTPs) during recruiter registration and password recovery.
-
----
-
-##  Tech Stack
-
-### Frontend (Client SPA)
-- **Framework**: Next.js 16.2 (App Router)
-- **Language**: TypeScript 5.0
-- **UI & Theme**: Material-UI (MUI) v7.3 with Emotion (CSS-in-JS)
-- **State & Forms**: React Context API, custom hooks, and Zod/Yup validators
-- **HTTP Client**: Axios (configured with request/response interceptors)
-- **Utilities**: `xlsx` (Excel generation), `framer-motion` (animations)
-
-### Backend (REST API Server)
-- **Framework**: Laravel 13.0
-- **Language**: PHP 8.4+
-- **Database ORM**: Eloquent ORM (MySQL 8.0+)
-- **Security**: Laravel Sanctum (Token authentication framework)
-- **PDF Compiler**: `barryvdh/laravel-dompdf` (HTML-to-PDF compiler)
-- **Log Management**: Laravel Pail (Real-time command-line log monitoring)
-- **Testing**: PHPUnit 12.5
-
-### AI Parsing Service
-- **Environment**: Python 3.10+
-- **Extraction**: PyMuPDF (`fitz`)
-- **LLM Pipeline**: Ollama API running the `qwen2.5:7b` model
-
----
-
-## 🏗️ System Architecture
-
-The portal is designed as a **fully decoupled architecture**, splitting presentation from business logic and background processing:
-
-```
-                  ┌───────────────────────────────┐
-                  │      Next.js Frontend         │
-                  │   (Port 3000 / React / MUI)  │
-                  └──────────────┬────────────────┘
-                                 │
-                         HTTP REST Requests
-                                 │
-                  ┌──────────────▼────────────────┐
-                  │       Laravel Backend         │
-                  │   (Port 8000 / REST API)      │
-                  └──────┬────────┬────────┬──────┘
-                         │        │        │
-            Eloquent SQL │        │        │ shell_exec()
-                         │        │        │ (Multipart PDF)
-    ┌────────────────────▼┐       │   ┌────▼────────────────────────┐
-    │     MySQL 8.0       │       │   │    Python LLM Parser        │
-    │  (Schema: cdc_db)   │       │   │ (PyMuPDF & Ollama Client)   │
-    └─────────────────────┘       │   └────────────┬────────────────┘
-                                  │                │
-                             SMTP │                │ HTTP API localhost
-                                  │                │
-                    ┌─────────────▼─┐      ┌───────▼────────────────┐
-                    │  Gmail Server │      │   Local Ollama Server  │
-                    │ (SMTP Email)  │      │  (Model: qwen2.5:7b)   │
-                    └───────────────┘      └────────────────────────┘
+```mermaid
+flowchart LR
+    UI["Next.js frontend<br/>TypeScript, MUI"] -->|"JSON + bearer token"| API["Laravel API<br/>validation, roles, ownership"]
+    API --> DB[("MySQL")]
+    API --> PDF["Dompdf<br/>form PDFs"]
+    API --> Mail["SMTP<br/>codes and notices"]
+    API -->|"runs for each upload"| Parser["Python parser<br/>PyMuPDF"]
+    Parser --> LLM["Ollama<br/>local model"]
 ```
 
----
+| Part | Technology |
+|---|---|
+| Frontend | Next.js 16, React, TypeScript, Material UI, Axios |
+| API | PHP 8.4, Laravel 13, Sanctum, Eloquent |
+| Database | MySQL 8 or MariaDB (tests use in-memory SQLite; CI repeats them on MariaDB) |
+| Brochure parser | Python, PyMuPDF, Ollama (`qwen2.5:7b` by default) |
 
-##  Folder Structure
+### Life of a form
 
-The repository is organized into distinct directories for isolated development:
-
-```
-dbms-project/
-├── backend/                  # Laravel 13 API Application
-│   ├── app/
-│   │   ├── Http/
-│   │   │   ├── Controllers/Api/ # 13 REST Controllers (Auth, JNFs, INFs, Admin)
-│   │   │   └── Requests/        # Form Validation Rules (StoreJnfRequest, etc.)
-│   │   ├── Models/              # 26 Eloquent Models
-│   │   └── Services/            # PDF compiling & Mail wrapper logic
-│   ├── config/                  # Core Laravel Configuration files
-│   ├── database/
-│   │   ├── migrations/          # 26 DB Migrations defining Schema
-│   │   └── seeders/             # Database Seeders for testing data
-│   ├── pdf_parser/              # Python PDF Processing Script
-│   ├── resources/views/         # Blade Templates (PDF layout, HTML emails)
-│   ├── routes/api.php           # API Endpoints (All 30+ endpoints)
-│   └── tests/                   # PHPUnit Integration Tests
-├── frontend/                 # Next.js 16 Client Application
-│   ├── public/                  # Assets (Logos, SVGs, static files)
-│   └── src/
-│       ├── app/                 # Next.js App Router Page Layouts
-│       │   ├── admin/           # Admin Dashboard (Reviewing, Excel Export)
-│       │   ├── dashboard/       # Recruiter Dashboard
-│       │   ├── login/           # Recruiter Sign-in Page
-│       │   └── register/        # Recruiter Multi-step Signup Wizard
-│       ├── components/          # Reusable UI widgets (Layouts, Tabs)
-│       ├── lib/                 # Axios configuration, custom hooks, validations
-│       └── theme/               # Material UI Design Palette & Tokens
-└── ppt/                      # Presentation Slides and Diagrams
+```mermaid
+stateDiagram-v2
+    [*] --> draft
+    draft --> submitted: recruiter submits
+    submitted --> approved: admin
+    submitted --> rejected: admin
+    submitted --> reverted: admin returns it
+    reverted --> submitted: recruiter fixes and resubmits
 ```
 
----
+## Database
 
-##  Installation & Local Setup
+38 migrations define the schema. The main tables are below; INFs have the same child tables as JNFs, with stipends in place of salaries.
 
-### Prerequisites
-- **PHP** >= 8.3 & **Composer**
-- **Node.js** >= 18.0 & **npm**
-- **MySQL** >= 8.0
-- **Python** >= 3.10 & **Ollama** (for PDF Auto-fill feature)
+```mermaid
+erDiagram
+    users ||--o| companies : owns
+    companies ||--o{ company_contacts : has
+    companies ||--o{ jnfs : submits
+    companies ||--o{ infs : submits
+    users |o--o{ jnfs : approves
+    users |o--o{ infs : approves
+    jnfs ||--o| eligibility_rules : has
+    jnfs ||--o{ jnf_allowed_programs : "is open to"
+    jnfs ||--o{ selection_rounds : has
+    jnfs ||--o{ approval_history : records
+    jnf_allowed_programs ||--o{ jnf_salary_details : pays
+    programs ||--o{ program_department_map : offers
+    departments ||--o{ program_department_map : offers
+    program_department_map ||--o{ jnf_allowed_programs : "is chosen in"
+```
 
----
+`registration_drafts` and `email_verification_otps` are linked by email address, because they exist before the account does. `audit_logs` can point to either kind of form.
 
-### 1. Backend Setup
+## Security
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-2. Install PHP dependencies:
-   ```bash
-   composer install
-   ```
-3. Create database configurations:
-   ```bash
-   cp .env.example .env
-   ```
-   *Edit `.env` and set your MySQL credentials:*
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=cdc_portal
-   DB_USERNAME=your_username
-   DB_PASSWORD=your_password
-   ```
-4. Run migrations and database seeding:
-   ```bash
-   php artisan key:generate
-   php artisan migrate --seed
-   ```
-5. Launch the local development server:
-   ```bash
-   php artisan serve
-   ```
-   *(Running by default on `http://127.0.0.1:8000`)*
+The server enforces every rule here; the frontend's role checks only decide what to show.
 
----
+- **Email codes** expire after 5 minutes, allow 5 attempts, work once, and only for the purpose they were sent for (registration or password reset).
+- **Proof token:** a correct code returns a random token that the next step must send back. Knowing that someone's email was just verified is not enough to reset their password, read their draft or register as them. Codes and tokens are stored as hashes.
+- **Accounts are not revealed:** login, password reset and registration answer the same way whether or not an email has an account.
+- **Rate limits** apply to login, sending codes and checking codes.
+- **Sessions** expire after 8 hours by default, and a password reset ends all of them.
+- **Ownership:** recruiters can only reach their own company's forms.
+- **Workflow fields** such as status, approval and review notes are never accepted from a form request. Recruiters can edit only draft or returned forms.
+- **Errors** are logged on the server and never sent to the browser in detail.
 
-### 2. Frontend Setup
+## Run it locally
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd ../frontend
-   ```
-2. Install npm packages:
-   ```bash
-   npm install
-   ```
-3. Create local environment configurations:
-   ```bash
-   cp .env.example .env.local
-   ```
-   *Verify your API backend endpoint configuration:*
-   ```env
-   NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api
-   ```
-4. Launch the Next.js development server:
-   ```bash
-   npm run dev
-   ```
-   *(Access the app at `http://localhost:3000`)*
+You need PHP 8.4 with Composer, Node.js 20.9 or newer, and MySQL 8. For brochure auto-fill you also need Python 3.10+ and [Ollama](https://ollama.com).
 
----
+**1. API**
 
-### 3. AI PDF Parser Setup (Optional)
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-1. Make sure you have **Ollama** installed and running on your local machine.
-2. Download the required lightweight LLM model:
-   ```bash
-   ollama pull qwen2.5:7b
-   ```
-3. Install Python requirements in the root directory:
-   ```bash
-   pip install -r requirements.txt
-   ```
+In `.env`, set the `DB_*` values for an empty MySQL database, `ADMIN_EMAIL`, and an `ADMIN_PASSWORD` of at least 12 characters. Set `MAIL_MAILER=log` to write emails, including the codes, to `storage/logs/laravel.log` instead of sending them. Then:
 
----
+```bash
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-##  Usage & User Flows
+**2. Frontend**, in a second terminal:
 
-### Recruiter Flow
-1. **Verification**: Sign up via `/register`. Check your mailbox for the 6-digit verification code.
-2. **Setup Profile**: Complete company data (size, turnover, website, logo).
-3. **Wizard**: Click "New JNF" or "New INF".
-4. **Draft / Auto-fill**: Either drag-and-drop a PDF brochure to auto-fill or input manually. Drafts are automatically stored in the background.
-5. **Finalize**: Submit the JNF/INF. Once finalized, the form is locked and goes into the Admin verification queue.
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-### Admin Flow
-1. **Login**: Log in as an administrator on the portal.
-2. **Reviewing Queue**: View pending submissions from corporate partners.
-3. **Approve/Reject**: Review PDF configurations. Approve or reject with detailed review notes sent back to the recruiter.
-4. **Roster Export**: Click the Excel export button to download aggregated spreadsheets containing active recruitment listings.
+Open http://localhost:3000. Register as a recruiter, or sign in with the admin account you set.
 
----
+**3. Brochure auto-fill (optional)**
 
-##  API Documentation
+```bash
+python -m venv venv
+venv/bin/pip install -r requirements.txt    # Windows: venv\Scripts\pip
+ollama pull qwen2.5:7b
+```
 
-All routes reside under `/api` prefix and return JSON payloads.
+Set `PYTHON_BIN` in `backend/.env` to the full path of that environment's Python.
 
-### Authentication Endpoints
-| Endpoint | Method | Description | Auth Required |
-|---|---|---|---|
-| `/auth/login` | `POST` | Authenticates user credentials & returns user payload. | No |
-| `/auth/logout` | `POST` | Invalidates active user session. | Yes |
-| `/registration/send-otp` | `POST` | Sends a verification code to the recruiter's email. | No |
-| `/registration/verify-otp`| `POST` | Verifies the OTP and initiates a registration draft. | No |
-| `/registration/submit` | `POST` | Commits company, profile, and user records. | No |
+### Settings
 
-### JNF/INF Listing & Modification
-| Endpoint | Method | Description | Role |
-|---|---|---|---|
-| `/jnfs` | `GET` | Fetch all JNFs for the authenticated company. | Recruiter |
-| `/jnfs` | `POST` | Create a new Job Notification Form. | Recruiter |
-| `/jnfs/{id}` | `GET` / `PUT` | View or modify details of a specific JNF. | Recruiter |
-| `/jnfs/{id}/finalize` | `POST` | Lock draft and submit JNF for administrator review. | Recruiter |
-| `/jnfs/{id}/duplicate` | `POST` | Clone an existing job listing to form a new draft. | Recruiter |
-| `/jnf-draft/save` | `POST` | Auto-save active wizard state database row. | Recruiter |
+| Variable (`backend/.env`) | Purpose |
+|---|---|
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin account created by the seeder. There is no default password. |
+| `SANCTUM_TOKEN_EXPIRATION` | Minutes until a login expires (default 480) |
+| `PYTHON_BIN` | Python used by the brochure parser |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local model server and model |
 
-### Administrative Controls
-| Endpoint | Method | Description | Role |
-|---|---|---|---|
-| `/admin/companies` | `GET` | Fetch all registered corporate profiles. | Admin |
-| `/admin/jnfs` | `GET` | Fetch all submitted JNFs across all companies. | Admin |
-| `/admin/jnfs/{id}/status` | `PUT` | Approve, reject or revert a JNF. | Admin |
-| `/admin/jnfs/{id}/change-request` | `PUT` | Accept or decline a recruiter's change request. | Admin |
-| `/admin/audit-logs` | `GET` | Audit trail of every form change, with JSON export. | Admin |
-| `/alumni/applications` | `GET` | Fetch applications submitted by alumni. | Admin |
-| `/pdf/alumni/{id}` | `GET` | Download an alumni application as PDF. | Admin |
+The frontend needs only `NEXT_PUBLIC_API_URL`, the API address including `/api`.
 
----
+### Upgrading an existing installation
 
-##  Security Model
+`php artisan migrate` removes passwords that older versions saved in registration drafts, and clears unused email codes. Change any password that was set by the old seeder: running the seeder again does not change an existing account's password.
 
-Every rule below is enforced on the server; the frontend's role checks only decide what to show.
+## API
 
-*   **Authentication**: All recruiter and admin endpoints sit behind Laravel Sanctum (`auth:sanctum`). Only login, OTP registration, password reset and the public alumni form are open.
-*   **Role-based access**: Admin routes go through the `EnsureRole` middleware (`role:admin`), which returns `403` for anyone else, whatever the client claims.
-*   **Company ownership**: A recruiter can only read, edit, finalize, duplicate, delete or download forms that belong to their own company. Ownership is checked against the logged-in user's company, never against a `company_id` sent in the request.
-*   **Admin-controlled fields**: Recruiters can't set `status`, `approved_at`, `rejection_reason` or `company_id` on a form, so a form can only be approved, or moved to another company, by an admin.
-*   **Audit trail**: Every change to a submitted form is written to `audit_logs`, and the affected party is notified by email.
+58 endpoints under `/api`, defined in [`backend/routes/api.php`](backend/routes/api.php). INF endpoints mirror the JNF ones.
 
----
+| Method and path | Purpose | Access |
+|---|---|---|
+| `POST /auth/login`, `POST /auth/logout`, `GET /auth/user` | Session | Login is public |
+| `POST /auth/forgot-password/{send-otp, verify-otp, reset-password}` | Password reset | Public, rate limited |
+| `POST /registration/{send-otp, verify-otp, save-draft, submit}` | Recruiter sign-up | Public, rate limited |
+| `POST /alumni/apply` | Alumni application | Public, rate limited |
+| `GET`, `POST /jnfs` | List and create forms | Own company |
+| `GET`, `PUT`, `DELETE /jnfs/{id}` | One form | Own company |
+| `POST /jnfs/{id}/{finalize, duplicate, request-changes}` | Submit, copy, ask for changes | Own company |
+| `POST /jnfs/wizard/draft`, `PUT /jnfs/{id}/wizard/draft` | Save wizard progress | Own company |
+| `GET /pdf/jnf/{id}` | Download as PDF | Own company |
+| `POST /parse-pdf` | Read a brochure | Signed in |
+| `PUT /admin/jnfs/{id}/status` | Approve, reject or return | Admin |
+| `PUT /admin/jnfs/{id}/change-request` | Answer a change request | Admin |
+| `GET /admin/{stats, companies, jnfs, infs, change-requests, audit-logs}` | Review and reporting | Admin |
 
-##  Roadmap
+## Tests
 
-1.  **Queue outgoing email**: Mail is sent synchronously today; moving to `QUEUE_CONNECTION=database` with `Mail::queue()` would stop SMTP from blocking requests.
-2.  **Paginate admin listings**: Admin list endpoints use `get()`; switching to `paginate()` keeps memory flat as the number of companies grows.
-3.  **Isolate the PDF parser**: The Python parser runs through `shell_exec()`; a small FastAPI service in its own container would be safer and easier to host.
-4.  **Feature tests**: Cover the ownership and role rules above with PHPUnit feature tests.
+```bash
+cd backend && php artisan test      # 26 tests, no MySQL needed
+cd frontend && npm run build && npx tsc --noEmit
+```
 
----
+The API tests cover email codes and proof tokens, password reset, drafts, rate limits, session expiry, registration, form ownership, locked forms, forged workflow fields and admin-only approval. CI runs all of the commands above.
 
-##  Contributors & Contact
+## Limitations
 
-- **Disha Narang** (24JE0894)
-- **Mannan Golchha** (24JE0908)
-- **Shivansh Gautam** (24JE0925)
-- **Sanket Singhal** (24JE0920)
-- **Vishal Kannaujiya** (24JE0931)
-- **Yash Jha** (24JE0933)
+- The frontend has no automated tests, and `npm run lint` still reports older issues, mostly `any` types.
+- Tests run on SQLite and MariaDB 10.4, not on MySQL 8 itself.
+- The login token is kept in the browser's local storage, so a cross-site scripting bug could expose it.
+- Emails are sent during the request, so a slow mail server slows the page. It could also hint at whether an address has an account.
+- Admin lists are not paginated.
+- Two forms submitted at the same moment can be given the same form code. The database rejects the second, which then has to be submitted again.
+- The `xlsx` package used for the Excel export has a known advisory with no fixed version on npm. The portal only writes spreadsheets with it and never opens uploaded ones.
+- Brochure auto-fill can misread a document, so recruiters must check the result.
 
-**Academic Institution**: IIT (ISM) Dhanbad  
-**Course Project**: Database Management Systems (DBMS) Course Group 6
+## Team
 
----
-*Developed with ❤️ by Group 6 for Career Development Centre (CDC), IIT (ISM) Dhanbad.*
+Disha Narang, Mannan Golchha, Shivansh Gautam, Sanket Singhal, Vishal Kannaujiya and Yash Jha.
+
+The December 2026 security fixes, their tests and this README were written with the help of an AI coding assistant.

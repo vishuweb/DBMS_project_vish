@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
 
 class PdfParseController extends Controller
 {
@@ -48,25 +49,23 @@ class PdfParseController extends Controller
         }
 
         // ── 4. Run the parser ──────────────────────────────────────────────
-        // Escape arguments to prevent shell injection
-        $safePdfPath   = escapeshellarg($fullPath);
-        $safeFormType  = escapeshellarg($formType);
-        $safeScript    = escapeshellarg($scriptPath);
-
-        // Try "python" first, fall back to "python3"
-        $pythonBin = $this->findPython();
-
-        // Temporarily merge stderr to stdout to see the real python error in the "detail" response.
-        $envPrefix = PHP_OS_FAMILY === 'Windows' ? '' : 'PYTHONWARNINGS=ignore ';
-        $cmd = "{$envPrefix}{$pythonBin} {$safeScript} {$safePdfPath} {$safeFormType} 2>&1";
-        $output = shell_exec($cmd);
+        // Arguments are passed as a list, so no shell ever interprets them.
+        try {
+            $result = Process::timeout(170)
+                ->env(['PYTHONWARNINGS' => 'ignore', 'PYTHONIOENCODING' => 'utf-8'])
+                ->run([config('portal.python'), $scriptPath, $fullPath, $formType]);
+        } catch (\Throwable $e) {
+            report($e);
+            $result = null;
+        }
 
         // ── 5. Clean up temp file ──────────────────────────────────────────
         $this->cleanUp($fullPath);
 
         // ── 6. Parse output ────────────────────────────────────────────────
-        if ($output === null || $output === '') {
-            Log::error('PdfParseController: Python script produced no output. CMD: '.$cmd);
+        $output = $result?->output() ?? '';
+        if (trim($output) === '') {
+            Log::error('PDF parser returned no output', ['stderr' => substr($result?->errorOutput() ?? '', 0, 2000)]);
             return response()->json([
                 'error' => 'PDF parser returned no output. Install Python deps and ensure Ollama is running with a Qwen model.',
             ], 500);
@@ -85,7 +84,6 @@ class PdfParseController extends Controller
             Log::error('PdfParseController: Non-JSON output from parser: '.substr($trimmed, 0, 2000));
             return response()->json([
                 'error'  => 'PDF parser returned unexpected output. Ensure Python deps are installed and Ollama (Qwen) is running.',
-                'detail' => substr($trimmed, 0, 500),
             ], 500);
         }
 
@@ -102,29 +100,6 @@ class PdfParseController extends Controller
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-
-    private function findPython(): string
-    {
-        $paths = [
-            base_path('../venv/Scripts/python.exe'),
-            base_path('../venv/bin/python'),
-            'python3',
-            'python',
-            'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
-            'C:\\Python312\\python.exe',
-        ];
-
-        foreach ($paths as $bin) {
-            if (!$bin) continue;
-            // Need to wrap the binary name in quotes if it has spaces or is absolute
-            $safeBin = str_contains($bin, '\\') ? escapeshellarg($bin) : $bin;
-            $test = shell_exec("{$safeBin} --version 2>&1");
-            if ($test && str_starts_with(trim($test), 'Python')) {
-                return $safeBin;
-            }
-        }
-        return 'python'; // last resort
-    }
 
     private function cleanUp(string $path): void
     {

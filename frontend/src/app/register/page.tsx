@@ -23,6 +23,7 @@ import { ArrowBack } from '@mui/icons-material';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { COUNTRIES } from '@/lib/countries';
 
 
@@ -35,7 +36,6 @@ const stepsList = [
 ];
 
 type FormState = {
-  draft_id: string | null;
 
   company_email: string;
   otp: string;
@@ -98,7 +98,6 @@ const MOBILE_FIELDS: (keyof FormState)[] = [
 ];
 
 const initialForm: FormState = {
-  draft_id: null,
 
   company_email: '',
   otp: '',
@@ -153,6 +152,8 @@ const initialForm: FormState = {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { checkAuth } = useAuth();
+  const [verificationToken, setVerificationToken] = useState('');
   const [activeStep, setActiveStep] = useState(0);
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -161,7 +162,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
-  const [draftLoading, setDraftLoading] = useState(false);
 
   const canAutosave = useMemo(() => {
     return form.email_verified && !!form.company_email;
@@ -296,41 +296,6 @@ export default function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const loadDraft = async (email: string) => {
-    try {
-      setDraftLoading(true);
-      const response = await api.get('/registration/draft', {
-        params: { email },
-      });
-
-      if (response.data?.draft) {
-        const draft = response.data.draft;
-
-        const sanitizedData = { ...draft.form_data };
-        Object.keys(sanitizedData).forEach(key => {
-          if (sanitizedData[key] === null) {
-            sanitizedData[key] = '';
-          }
-        });
-
-        setForm((prev) => ({
-          ...prev,
-          ...sanitizedData,
-          draft_id: draft.id,
-          company_email: draft.email,
-          email_verified: draft.email_verified,
-          otp: '',
-          logo: null,
-        }));
-
-        setActiveStep(draft.current_step ?? 1);
-      }
-    } catch {
-    } finally {
-      setDraftLoading(false);
-    }
-  };
-
   const sendOtp = async () => {
     setGeneralError('');
     setSuccess('');
@@ -376,15 +341,23 @@ export default function RegisterPage() {
         otp: form.otp,
       });
 
+      const savedFields = Object.fromEntries(
+        Object.entries(response.data.draft?.form_data ?? {}).map(([key, value]) => [key, value ?? ''])
+      );
+
+      setVerificationToken(response.data.verification_token);
       setForm((prev) => ({
         ...prev,
+        ...savedFields,
+        company_email: prev.company_email,
         email_verified: true,
-        draft_id: response.data.draft_id || prev.draft_id,
+        otp: '',
+        logo: null,
       }));
 
       setSuccess(response.data.message || 'Email verified successfully');
 
-      await loadDraft(form.company_email);
+      // Always continue from step 1: drafts never contain the password.
       setActiveStep(1);
     } catch (error: any) {
       setGeneralError(error.response?.data?.message || 'OTP verification failed');
@@ -396,17 +369,15 @@ export default function RegisterPage() {
   const saveDraft = async (stepToSave?: number) => {
     if (!canAutosave) return;
 
+    // Passwords must never be saved in a draft.
+    const { password, password_confirmation, otp, logo, ...draftFields } = form;
+
     try {
       await api.post('/registration/save-draft', {
-        draft_id: form.draft_id,
         email: form.company_email,
+        verification_token: verificationToken,
         current_step: stepToSave ?? activeStep,
-        form_data: {
-          ...form,
-          logo: null,
-          otp: '',
-        },
-        email_verified: form.email_verified,
+        form_data: draftFields,
       });
     } catch {
     }
@@ -469,6 +440,8 @@ export default function RegisterPage() {
         }
       });
 
+      payload.append('verification_token', verificationToken);
+
       if (form.logo) {
         payload.append('logo', form.logo);
       }
@@ -481,9 +454,8 @@ export default function RegisterPage() {
 
       setSuccess(response.data.message || 'Registration successful');
 
-      if (response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-      }
+      localStorage.setItem('user', JSON.stringify({ ...response.data.user, token: response.data.token }));
+      await checkAuth();
 
       router.push('/dashboard');
     } catch (error: any) {
@@ -528,7 +500,6 @@ export default function RegisterPage() {
         >
           {otpLoading ? 'Sending OTP...' : 'Send OTP'}
         </Button>
-        {draftLoading && <CircularProgress size={24} sx={{ color: 'primary.main' }} />}
       </Box>
 
       <TextField

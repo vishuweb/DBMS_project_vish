@@ -14,6 +14,8 @@ class StoreInfRequest extends FormRequest
 
     public function rules(): array
     {
+        // Workflow fields (status, approval, review notes) are left out on purpose:
+        // only the submit, change-request and admin endpoints may set them.
         return [
             'company_id'                      => 'required|exists:companies,id',
             'contact_name'                    => 'required|string|max:255',
@@ -40,12 +42,6 @@ class StoreInfRequest extends FormRequest
             'ppo_details'                     => 'nullable|string',
             'ppo_ctc'                         => 'nullable|numeric|min:0',
             'additional_details'              => 'nullable|string',
-            'status'                          => 'nullable|string|max:50',
-            'submitted_at'                    => 'nullable|date',
-            'approved_at'                     => 'nullable|date',
-            'approved_by'                     => 'nullable|exists:users,id',
-            'rejection_reason'                => 'nullable|string',
-            'admin_notes'                     => 'nullable|string',
             'wizard_form_data'                => 'nullable|array',
             'current_step'                    => 'nullable|integer|min:0|max:10',
         ];

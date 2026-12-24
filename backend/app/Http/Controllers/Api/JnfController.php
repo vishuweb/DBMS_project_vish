@@ -19,15 +19,14 @@ use App\Services\AuditLogService;
 use App\Services\FormApprovalMailService;
 use App\Services\GlobalMailService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class JnfController extends Controller
 {
-    /** Fields only an admin may change via update(). */
-    private const ADMIN_ONLY_FIELDS = ['company_id', 'status', 'submitted_at', 'approved_at', 'rejection_reason', 'recruiter_self_edit_consumed'];
+    /** While a form is in one of these states, its recruiter may still change it. */
+    private const RECRUITER_EDITABLE = ['draft', 'reverted'];
 
     public function __construct(
         private AuditLogService $auditLog,
@@ -92,9 +91,9 @@ class JnfController extends Controller
             $validated['jnf_code'] = $this->nextUniqueJnfCode();
         }
 
-        // Set default status
-        $validated['status']       = $validated['status'] ?? 'submitted';
-        $validated['submitted_at'] = $validated['submitted_at'] ?? now();
+        // Status is always set here, never taken from the request
+        $validated['status'] = 'submitted';
+        $validated['submitted_at'] = now();
 
         DB::beginTransaction();
         try {
@@ -121,7 +120,6 @@ class JnfController extends Controller
             \Illuminate\Support\Facades\Log::error('JNF Creation Failed: ' . $e->getMessage());
             return response()->json([
                 'message' => 'Failed to create JNF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -162,10 +160,14 @@ class JnfController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
+        if (!$user->isAdmin() && !in_array($jnf->status, self::RECRUITER_EDITABLE, true)) {
+            return response()->json(['message' => 'This JNF has been submitted. Request changes to edit it.'], 422);
+        }
+
         $data = $request->validated();
         if (!$user->isAdmin()) {
-            // Ownership and workflow state are admin-controlled.
-            $data = Arr::except($data, self::ADMIN_ONLY_FIELDS);
+            // Only an admin can move a form to another company.
+            unset($data['company_id']);
         }
 
         $jnf->update($data);
@@ -292,7 +294,6 @@ class JnfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to submit JNF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -336,7 +337,6 @@ class JnfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to delete JNF',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }
@@ -408,7 +408,6 @@ class JnfController extends Controller
 
             return response()->json([
                 'message' => 'Failed to submit change request',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
